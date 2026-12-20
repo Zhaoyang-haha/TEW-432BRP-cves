@@ -1,0 +1,310 @@
+TRENDnet TEW-432BRP D1.2R firmware FW3.10B20 - static evidence for TEW432BRP-F8
+===============================================================================
+Firmware image: TEW432BRP_D1.2R_FW3.10B20.bin
+SHA-256: 95d874ce56e2c4257f9006670237618f5036973ba27c11ad0b6e06a152028a78
+Binary: /bin/mpserver (ELF 32-bit MSB MIPS, stripped, dynamic symbols present)
+
+Symbols (dynsym):
+  main              @ 0x00401834
+  MP_Process        @ 0x00401010
+  MPCliProcess      @ 0x00401a84
+  MPInitCmdProcess  @ 0x00401a48
+  CmdGetRegion      @ 0x00401ef4    CmdSetRegion   @ 0x00401fec
+  CmdGetMac1        @ 0x00402280    CmdGetMac      @ 0x0040215c
+  CmdSetNIC0Mac     @ 0x004023a4    CmdSetNIC1Mac  @ 0x0040250c
+  CmdSetWLANMac     @ 0x00402674    CmdGetFirmVer  @ 0x004027dc
+  CmdGetFirmDate    @ 0x00402860    CmdQuit        @ 0x004028e4
+  CmdGetPIN         @ 0x00402938    CmdSetPIN      @ 0x00402a50
+  CmdGetWPSButton   @ 0x00402bb8    CmdGetWPSLed   @ 0x00402dc4
+String "cameofwVersion" / "cameofwDate" present (.data symbols 0x10000130/0x10000134).
+
+1. /etc/profile starts mpserver at boot (comment "start Cameo mp daemon")
+-------------------------------------------------------------------------
+ 40: # LLTD
+ 41: #lld2d br0
+ 42: 
+ 43: # start easy go daemon
+ 44: hnapd&
+ 45: 
+ 46: # start Cameo mp daemon
+ 47: mpserver&
+ 48: # modify dst-cache setting
+ 49: #echo 600 > /proc/sys/net/ipv4/route/max_size
+ 50: echo 560 > /proc/sys/net/ipv4/route/max_size
+
+2. main: MP_Process(90 seconds) then exit(1)
+--------------------------------------------
+Excerpt (main @ 0x401834):
+
+│       └─> 0x00401894      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│           0x00401898      00000000       nop
+│           0x0040189c      248431e0       addiu a0, a0, 0x31e0        ; 0x4031e0 ; "MP_Process...." ; argc [0m; str.MP_Process....
+│           0x004018a0      8f9980e4       lw t9, -sym.imp.puts(gp)    ; [0x400cc0:4]=0x8f998010
+│           0x004018a4      0320f809       jalr t9
+│           0x004018a8      00000000       nop
+│           0x004018ac      8fbc0010       lw gp, (var_10h)
+│           0x004018b0      2404005a       addiu a0, zero, 0x5a        ; argc
+│           0x004018b4      8f998064       lw t9, -sym.MP_Process(gp)  ; [0x401010:4]=0x3c1c0fc0 ; "<\x1c\x0f\xc0'\x9csP\x03\x99\xe0!'\xbd\xfe\xa0\xaf\xbc"
+│           0x004018b8      0320f809       jalr t9
+│           0x004018bc      00000000       nop
+│           0x004018c0      8fbc0010       lw gp, (var_10h)
+│           0x004018c4      24040001       addiu a0, zero, 1           ; argc
+│           0x004018c8      8f998058       lw t9, -sym.imp.exit(gp)    ; [0x400e30:4]=0x8f998010
+│           0x004018cc      0320f809       jalr t9
+│           0x004018d0      00000000       nop
+
+
+3. MP_Process: TCP 1501 on 0.0.0.0, select() timeout from main's argument
+-------------------------------------------------------------------------
+ 0x401028  socket(AF_INET=2, SOCK_STREAM=2, 0)
+ 0x4010d8  addiu v1, zero, 0x5dd        ; port 1501
+ 0x4010e4  sh 2 (sin_family)            ; 0x4010e8: sh 0x5dd (sin_port)
+ 0x4010f4  sw zero (sin_addr = 0.0.0.0, all addresses)
+ 0x4010f8  bind()
+ 0x401124  listen(fd, 5)
+ 0x4010c0..0x4010cc: timeout = main's argument (0x5a = 90) clamped to 0x78 (120)
+ 0x4010ec  sw s4, 0xa0(sp)              ; timeval.tv_sec stored ONCE, before the service loop
+ 0x4010f0  sw zero, 0xa4(sp)            ; timeval.tv_usec = 0
+ 0x401154..0x40116c: select(fd+1, &rfds, 0, 0, &timeval @ sp+0xa0)  ; same timeval pointer each iteration
+ 0x401178  beqz v0, 0x401468            ; select returns 0 => timeout
+ 0x401468: printf("MP_Process:no connection in %d seconds")
+ 0x401490: system("echo 0 > /proc/gpio")
+ 0x4014a0 -> 0x401428 (exit path)
+Linux select(2) decrements the struct timeval in place, and the loop passes the same
+pointer (sp+0xa0) again after each accept/read cycle, so after ~90 seconds without a
+connection the daemon prints the message, runs the gpio command and exits.
+
+Excerpt:
+
+│       │   0x004010a0      00131942       srl v1, s3, 5
+│       │   0x004010a4      00031880       sll v1, v1, 2
+│       │   0x004010a8      00651821       addu v1, v1, a1             ; arg2
+│       │   0x004010ac      8c640000       lw a0, (v1)
+│       │   0x004010b0      3265001f       andi a1, s3, 0x1f           ; arg2
+│       │   0x004010b4      24020001       addiu v0, zero, 1
+│       │   0x004010b8      00a21004       sllv v0, v0, a1             ; arg2
+│       │   0x004010bc      00822025       or a0, a0, v0               ; arg1
+│       │   0x004010c0      2e850079       sltiu a1, s4, 0x79          ; arg2
+│      ┌──< 0x004010c4      14a00002       bnez a1, 0x4010d0
+│      ││   0x004010c8      ac640000       sw a0, (v1)
+│      ││   0x004010cc      24140078       addiu s4, zero, 0x78
+│      ││   ; CODE XREF from sym.MP_Process @ 0x4010c4(x)
+│      └──> 0x004010d0      02602021       move a0, s3
+│       │   0x004010d4      24020002       addiu v0, zero, 2
+│       │   0x004010d8      240305dd       addiu v1, zero, 0x5dd
+│       │   0x004010dc      27a500b8       addiu a1, sp, 0xb8          ; arg2
+│       │   0x004010e0      24060010       addiu a2, zero, 0x10        ; arg3
+│       │   0x004010e4      a7a200b8       sh v0, (var_b8h)
+│       │   0x004010e8      a7a300ba       sh v1, (var_bah)
+│       │   0x004010ec      afb400a0       sw s4, (var_a0h)
+│       │   0x004010f0      afa000a4       sw zero, (var_a4h)
+│       │   0x004010f4      afa000bc       sw zero, (var_bch)
+│       │   0x004010f8      8f99809c       lw t9, -sym.imp.bind(gp)    ; [0x400d80:4]=0x8f998010
+│       │   0x004010fc      0320f809       jalr t9
+│       │   0x00401100      00000000       nop
+│       │   0x00401104      8fbc0018       lw gp, (var_18h)
+│       │   0x00401108      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│       │   0x0040110c      00000000       nop
+│       │   0x00401110      24843068       addiu a0, a0, 0x3068        ; 0x403068 ; "\nMP:cannot bind port " ; arg1 [0m; str._nMP:cannot_bind_port
+│      ┌──< 0x00401114      044000c0       bltz v0, 0x401418
+│      ││   0x00401118      00000000       nop
+│      ││   0x0040111c      02602021       move a0, s3
+│      ││   0x00401120      24050005       addiu a1, zero, 5           ; arg2
+│      ││   0x00401124      8f998088       lw t9, -sym.imp.listen(gp)  ; [0x400db0:4]=0x8f998010
+│      ││   0x00401128      0320f809       jalr t9
+│      ││   0x0040112c      00000000       nop
+│      ││   0x00401130      8fbc0018       lw gp, (var_18h)
+│      ││   0x00401134      2403ffff       addiu v1, zero, -1
+│      ││   0x00401138      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│      ││   0x0040113c      00000000       nop
+│      ││   0x00401140      24843080       addiu a0, a0, 0x3080        ; 0x403080 ; "\nListen error" ; arg1 [0m; str._nListen_error
+│     ┌───< 0x00401144      104300b4       beq v0, v1, 0x401418
+│     │││   0x00401148      00000000       nop
+│     │││   0x0040114c      26750001       addiu s5, s3, 1
+│     │││   0x00401150      27b600a0       addiu s6, sp, 0xa0
+│     │││   ; CODE XREF from sym.MP_Process @ 0x4011f0(x)
+│    ┌────> 0x00401154      02a02021       move a0, s5
+│    ╎│││   0x00401158      27a50020       addiu a1, sp, 0x20          ; arg2
+│    ╎│││   0x0040115c      00003021       move a2, zero
+│    ╎│││   0x00401160      00003821       move a3, zero
+│    ╎│││   0x00401164      afb60010       sw s6, (var_10h)
+│    ╎│││   0x00401168      8f9980d4       lw t9, -sym.imp.select(gp)  ; [0x400d00:4]=0x8f998010
+│    ╎│││   0x0040116c      0320f809       jalr t9
+│    ╎│││   0x00401170      00000000       nop
+│    ╎│││   0x00401174      8fbc0018       lw gp, (var_18h)
+│   ┌─────< 0x00401178      104000bb       beqz v0, 0x401468
+│   │╎│││   0x0040117c      00401821       move v1, v0
+│   │╎│││   0x00401180      2402ffff       addiu v0, zero, -1
+│  ┌──────< 0x00401184      106200b3       beq v1, v0, 0x401454
+│  ││╎│││   0x00401188      00000000       nop
+│  ││╎│││   0x0040118c      24020010       addiu v0, zero, 0x10
+│  ││╎│││   0x00401190      02602021       move a0, s3
+
+│  ││╎  ╎   0x00401440      8fb1013c       lw s1, (var_13ch)
+│  ││╎  ╎   0x00401444      8fb00138       lw s0, (var_138h)
+│  ││╎  ╎   0x00401448      24020001       addiu v0, zero, 1
+│  ││╎  ╎   0x0040144c      03e00008       jr ra
+│  ││╎  ╎   0x00401450      27bd0160       addiu sp, sp, 0x160
+│  ││╎  ╎   ; CODE XREF from sym.MP_Process @ 0x401184(x)
+│  └──────> 0x00401454      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│   │╎  ╎   0x00401458      00000000       nop
+│   │╎  ╎   0x0040145c      248430fc       addiu a0, a0, 0x30fc        ; 0x4030fc ; "\nMP_Process:select error !!" ; arg1 [0m; str._nMP_Process:select_error___
+│   │└────< 0x00401460      1000ffed       b 0x401418
+│   │   ╎   0x00401464      00000000       nop
+│   │   ╎   ; CODE XREF from sym.MP_Process @ 0x401178(x)
+│   └─────> 0x00401468      02802821       move a1, s4
+│       ╎   0x0040146c      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│       ╎   0x00401470      00000000       nop
+│       ╎   0x00401474      24843118       addiu a0, a0, 0x3118        ; 0x403118 ; "\nMP_Process:no connection in %d seconds\r\n" ; arg1 [0m; str._nMP_Process:no_connection_in__d_seconds_r_n
+│       ╎   0x00401478      8f998104       lw t9, -sym.imp.printf(gp)  ; [0x400c90:4]=0x8f998010
+│       ╎   0x0040147c      0320f809       jalr t9
+│       ╎   0x00401480      00000000       nop
+│       ╎   0x00401484      8fbc0018       lw gp, (var_18h)
+│       ╎   0x00401488      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│       ╎   0x0040148c      00000000       nop
+│       ╎   0x00401490      24843144       addiu a0, a0, 0x3144        ; 0x403144 ; "echo 0 > /proc/gpio" ; arg1 [0m; str.echo_0____proc_gpio
+│       ╎   0x00401494      8f9980e0       lw t9, -sym.imp.system(gp)  ; [0x400cd0:4]=0x8f998010
+│       ╎   0x00401498      0320f809       jalr t9
+│       ╎   0x0040149c      00000000       nop
+│       └─< 0x004014a0      1000ffe1       b 0x401428
+│           0x004014a4      8fbc0018       lw gp, (var_18h)
+│           ; CODE XREFS from sym.MP_Process @ 0x40129c(x), 0x401308(x), 0x401314(x)
+│ ────────> 0x004014a8      02202021       move a0, s1
+
+
+4. Command table (14 entries, 0x24 bytes each, starting at 0x10000148)
+-----------------------------------------------------------------------
+Layout (verified from MPCliProcess): 
+  +0x00 u32 min_args; +0x04 u32 max_args; +0x08 char password[8]; +0x10 char* name;
+  +0x14 u32 name_len; +0x18 void (*handler); +0x1c char* desc; +0x20 char* usage
+# 1 vaddr=0x10000148  min=0 max=0 password='12345678' name='GetRegion' namelen=9 handler=0x00401ef4 desc='Get Region' usage='<Password> GetRegion'
+# 2 vaddr=0x1000016c  min=2 max=2 password='12345678' name='SetRegion' namelen=9 handler=0x00401fec desc='Set Region' usage='<Password> SetRegion <Region Number>'
+# 3 vaddr=0x10000190  min=3 max=3 password='12345678' name='GetMac1' namelen=7 handler=0x00402280 desc='Get Mac1 Address' usage='<Password> GetMac1'
+# 4 vaddr=0x100001b4  min=2 max=2 password='12345678' name='GetMac' namelen=6 handler=0x0040215c desc='Get Mac Address' usage='<Password> GetMac'
+# 5 vaddr=0x100001d8  min=2 max=2 password='12345678' name='SetNIC0Mac' namelen=10 handler=0x004023a4 desc='Set NIC0 Mac Address' usage='<Password> SetNIC0Mac <MAC Address>'
+# 6 vaddr=0x100001fc  min=3 max=3 password='12345678' name='SetNIC1Mac' namelen=10 handler=0x0040250c desc='Set NIC1 Mac Address' usage='<Password> SetNIC1Mac <MAC Address>'
+# 7 vaddr=0x10000220  min=3 max=3 password='12345678' name='SetWLANMac' namelen=10 handler=0x00402674 desc='Set WLAN Mac Address' usage='<Password> SetWLANMac <MAC Address>'
+# 8 vaddr=0x10000244  min=3 max=3 password='12345678' name='GetFirmVer' namelen=10 handler=0x004027dc desc='Get Firmware Version' usage='<Password> GetFirmVer'
+# 9 vaddr=0x10000268  min=2 max=2 password='12345678' name='GetFirmDate' namelen=11 handler=0x00402860 desc='Get Firmware Date' usage='<Password> GetFirmDate'
+#10 vaddr=0x1000028c  min=2 max=2 password='12345678' name='QQuit' namelen=5 handler=0x004028e4 desc='Quit Server' usage='QQuit'
+#11 vaddr=0x100002b0  min=2 max=2 password='12345678' name='GetPIN' namelen=6 handler=0x00402938 desc='Get PIN' usage='<Password> GetPIN'
+#12 vaddr=0x100002d4  min=2 max=2 password='12345678' name='SetPIN' namelen=6 handler=0x00402a50 desc='Set PIN' usage='<Password> SetPIN <PIN Number>'
+#13 vaddr=0x100002f8  min=3 max=3 password='12345678' name='GetWPSButton' namelen=12 handler=0x00402bb8 desc='Get WPS Button' usage='<Password> GetWPSButton'
+#14 vaddr=0x1000031c  min=2 max=2 password='12345678' name='GetWPSLed' namelen=9 handler=0x00402dc4 desc='Get WPS Led' usage='<Password> GetWPSLed'
+
+5. MPCliProcess: password check + command dispatch
+--------------------------------------------------
+ 0x401a84  MPCliProcess(fd, buf, len)
+ 0x401ae0..0x401b34: copies the received line into a 0x100-byte buffer, splits at '\r'
+ 0x401bf4: strtok(buf," \t\n\r") -> argv[0]=password, argv[1]=command...
+ 0x401cbc..0x401cf4: locate command by name strlen + strncmp(name, arg1, namelen)
+ 0x401d94: strncmp(arg0, entry->password, 8)          ; entry->password is the inline "12345678"
+ 0x401da8: bnez -> 0x401e84 ("Password error!", err 0x00020000)
+ 0x401db0..0x401e14: argument count check against min_args/max_args
+ 0x401e34: printf("Exec : %s!\n", entry->name); calls entry->handler(...)
+ 0x401e84, 0x401ebc: error path lui v0, 2  -> err: 0x00020000
+
+Excerpt (password check):
+
+│ ────────> 0x00401d84      8f848018       lw a0, -loc._fdata(gp)      ; [0x10000000:4]=0
+│   ╎╎  ╎   0x00401d88      00000000       nop
+│   ╎╎  ╎   0x00401d8c      248405b0       addiu a0, a0, 0x5b0         ; arg1
+│   ╎╎  ╎   0x00401d90      8c840000       lw a0, (a0)                 ; arg1
+│   ╎╎  ╎   0x00401d94      02602821       move a1, s3
+│   ╎╎  ╎   0x00401d98      24060008       addiu a2, zero, 8           ; arg3
+│   ╎╎  ╎   0x00401d9c      8f998090       lw t9, -sym.imp.strncmp(gp) ; [0x400d90:4]=0x8f998010
+│   ╎╎  ╎   0x00401da0      0320f809       jalr t9
+│   ╎╎  ╎   0x00401da4      00000000       nop
+│   ╎╎ ┌──< 0x00401da8      14400036       bnez v0, 0x401e84
+│   ╎╎ │╎   0x00401dac      8fbc0010       lw gp, (var_10h)
+│   ╎╎ │╎   0x00401db0      8e22000c       lw v0, 0xc(s1)
+│   ╎╎ │╎   0x00401db4      0202102a       slt v0, s0, v0
+│   ╎╎┌───< 0x00401db8      14400005       bnez v0, 0x401dd0
+│   ╎╎││╎   0x00401dbc      00000000       nop
+│   ╎╎││╎   0x00401dc0      8e220010       lw v0, 0x10(s1)
+│   ╎╎││╎   0x00401dc4      0050102a       slt v0, v0, s0
+│  ┌──────< 0x00401dc8      10400012       beqz v0, 0x401e14
+│  │╎╎││╎   0x00401dcc      00000000       nop
+│  │╎╎││╎   ; CODE XREF from sym.MPCliProcess @ 0x401db8(x)
+│  │╎╎└───> 0x00401dd0      8f848114       lw a0, -obj.ret_info(gp)    ; [0x10000020:4]=1
+│  │╎╎ │╎   0x00401dd4      00000000       nop
+│  │╎╎ │╎   0x00401dd8      24840004       addiu a0, a0, 4             ; arg1
+│  │╎╎ │╎   0x00401ddc      3c020004       lui v0, 4
+│  │╎╎ │╎   0x00401de0      8f85801c       lw a1, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│  │╎╎ │╎   0x00401de4      00000000       nop
+│  │╎╎ │╎   0x00401de8      24a53528       addiu a1, a1, 0x3528        ; 0x403528 ; "err: 0x%08x\r" ; arg2 [0m; str.err:_0x_08x_r
+│  │╎╎ │╎   0x00401dec      3c060004       lui a2, 4
+│  │╎╎ │╎   0x00401df0      8f818114       lw at, -obj.ret_info(gp)    ; [0x10000020:4]=1
+│  │╎╎ │╎   0x00401df4      00000000       nop
+│  │╎╎ │╎   0x00401df8      ac220000       sw v0, (at)                 ; 0x10000020
+│  │╎╎ │╎                                                              ; obj.ret_info
+│  │╎╎ │╎   0x00401dfc      8f998068       lw t9, -sym.imp.sprintf(gp) ; [0x400e20:4]=0x8f998010
+│  │╎╎ │╎   0x00401e00      0320f809       jalr t9
+│  │╎╎ │╎   0x00401e04      00000000       nop
+│  │╎╎ │╎   0x00401e08      8fbc0010       lw gp, (var_10h)
+│  │└─────< 0x00401e0c      1000ff61       b 0x401b94
+│  │ ╎ │╎   0x00401e10      3c040004       lui a0, 4
+│  │ ╎ │╎   ; CODE XREF from sym.MPCliProcess @ 0x401dc8(x)
+│  └──────> 0x00401e14      8e25fff8       lw a1, -8(s1)               ; [0x403240:4]=0x47657452 ; "GetRegion"
+│    ╎ │╎   0x00401e18      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│    ╎ │╎   0x00401e1c      00000000       nop
+│    ╎ │╎   0x00401e20      24843550       addiu a0, a0, 0x3550        ; 0x403550 ; "Exec : %s!\r\n" ; arg1 [0m; str.Exec_:__s__r_n
+│    ╎ │╎   0x00401e24      8f818018       lw at, -loc._fdata(gp)      ; [0x10000000:4]=0
+│    ╎ │╎   0x00401e28      00000000       nop
+│    ╎ │╎   0x00401e2c      242104a4       addiu at, at, 0x4a4
+│    ╎ │╎   0x00401e30      ac340000       sw s4, (at)
+│    ╎ │╎   0x00401e34      8f998104       lw t9, -sym.imp.printf(gp)  ; [0x400c90:4]=0x8f998010
+│    ╎ │╎   0x00401e38      0320f809       jalr t9
+│    ╎ │╎   0x00401e3c      00000000       nop
+│    ╎ │╎   0x00401e40      8fbc0010       lw gp, (var_10h)
+│    ╎ │╎   0x00401e44      8f848018       lw a0, -loc._fdata(gp)      ; [0x10000000:4]=0
+│    ╎ │╎   0x00401e48      00000000       nop
+│    ╎ │╎   0x00401e4c      248405ac       addiu a0, a0, 0x5ac         ; arg1
+│    ╎ │╎   0x00401e50      8c840000       lw a0, (a0)                 ; arg1
+│    ╎ │╎   0x00401e54      8e230000       lw v1, (s1)                 ; [0x401ef4:4]=0x3c1c0fc0 ; "<\x1c\x0f\xc0'\x9cdl\x03\x99\xe0!'\xbd\xffX\xaf\xbc"
+│    ╎ │╎   0x00401e58      8f858018       lw a1, -loc._fdata(gp)      ; [0x10000000:4]=0
+│    ╎ │╎   0x00401e5c      00000000       nop
+│    ╎ │╎   0x00401e60      24a505b0       addiu a1, a1, 0x5b0         ; arg2
+│    ╎ │╎   0x00401e64      0060c821       move t9, v1
+│    ╎ │╎   0x00401e68      0320f809       jalr t9
+│    ╎ │╎   0x00401e6c      00000000       nop
+│    ╎ │╎   0x00401e70      8fbc0010       lw gp, (var_10h)
+│    ╎ │╎   0x00401e74      8f848114       lw a0, -obj.ret_info(gp)    ; [0x10000020:4]=1
+│    ╎ │╎   0x00401e78      00000000       nop
+│    └────< 0x00401e7c      1000ff45       b 0x401b94
+│      │╎   0x00401e80      8c840000       lw a0, (a0)                 ; [0x10000020:4]=1
+│      │╎                                                              ; obj.ret_info ; arg1
+│      │╎   ; CODE XREF from sym.MPCliProcess @ 0x401da8(x)
+│      └──> 0x00401e84      8f84801c       lw a0, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+│       ╎   0x00401e88      00000000       nop
+│       ╎   0x00401e8c      24843560       addiu a0, a0, 0x3560        ; 0x403560 ; "Password error!\r" ; arg1 [0m; str.Password_error__r
+│       ╎   0x00401e90      8f818018       lw at, -loc._fdata(gp)      ; [0x10000000:4]=0
+│       ╎   0x00401e94      00000000       nop
+│       ╎   0x00401e98      242104a0       addiu at, at, 0x4a0
+│       ╎   0x00401e9c      ac200000       sw zero, (at)
+│       ╎   0x00401ea0      8f9980e4       lw t9, -sym.imp.puts(gp)    ; [0x400cc0:4]=0x8f998010
+│       ╎   0x00401ea4      0320f809       jalr t9
+│       ╎   0x00401ea8      00000000       nop
+│       ╎   0x00401eac      8fbc0010       lw gp, (var_10h)
+│       ╎   0x00401eb0      8f848114       lw a0, -obj.ret_info(gp)    ; [0x10000020:4]=1
+│       ╎   0x00401eb4      00000000       nop
+│       ╎   0x00401eb8      24840004       addiu a0, a0, 4             ; arg1
+│       ╎   0x00401ebc      3c020002       lui v0, 2
+│       ╎   0x00401ec0      8f85801c       lw a1, -segment.LOAD0(gp)   ; [0x400000:4]=0x7f454c46 ; segment.ehdr
+
+
+6. Command handler example: CmdSetRegion performs apmib_set and prints HW_REG_DOMAIN
+------------------------------------------------------------------------------------
+
+CmdSetRegion @ 0x401fec: apmib_set call @ 0x40203c; output string "HW_REG_DOMAIN: %d \n" @ 0x403574;
+error string "Set MIB_HW_REG_DOMAIN error!!." @ 0x4035a8.
+Cmds that write MAC/PIN: CmdSetNIC0Mac calls apmib_set @ 0x4024a0 (same pattern in CmdSetNIC1Mac,
+CmdSetWLANMac, CmdSetPIN).
+Also present: "err: 0x%08x\r" @ 0x403528, "Password error!\r" @ 0x403560,
+"HW_REG_DOMAIN: %d \n" @ 0x403574.
+
+7. Password string instances
+----------------------------
+The literal "12345678" appears 14 times in .data at file offsets:
+  0x4150 0x4174 0x4198 0x41bc 0x41e0 0x4204 0x4228 0x424c 0x4270 0x4294 0x42b8 0x42dc 0x4300 0x4324
+i.e. once per command-table entry (inline 8-byte password field), identical for all 14 commands.
