@@ -1,0 +1,542 @@
+TRENDnet TEW-432BRP D1.2R firmware FW3.10B20 - static evidence for TEW432BRP-F1
+===============================================================================
+Firmware image: TEW432BRP_D1.2R_FW3.10B20.bin
+SHA-256: 95d874ce56e2c4257f9006670237618f5036973ba27c11ad0b6e06a152028a78
+Binary: /bin/boa (ELF 32-bit MSB MIPS, stripped, dynamic symbols present)
+$gp = 0x10008650 for annotated disassembly below.
+
+0. Summary of addresses
+-----------------------
+ 0x416d58  handleForm                (dispatch of /goform/<name>)
+ 0x408d74  init_get2                   (serves .asp pages; scans body for "goform/")
+ 0x4153bc  log_boaform                (security_tbl bookkeeping)
+ 0x415580  sub_415580                 (security_tbl lookup + clear slot flag)
+ 0x415638  sub_415638                 (name check: wizard forms or security_tbl recent entry)
+ 0x415788  sub_415788                 (security_tbl non-empty check)
+ 0x414f4c  websFormDefine             (adds {name, handler, next} to root_form list)
+ 0x415fec  websAspInit registration of formSetLog
+ 0x446198  formSetLog handler
+ 0x461c98  "REFERER" string (used only in header parsing -> add_cgi_env)
+ 0x463448  "/goform/"
+
+1. Trigger page: /web/status_logsetting.asp -> POST /goform/formSetLog
+----------------------------------------------------------------------
+ 210:  <tr>
+ 211:  <td background="bg2_l.gif"><img src="spacer.gif" width="10" height="10"></td>
+ 212:  <td height="400" valign="top" background="bg3.gif">
+ 213:  <table width="100%" border="0" cellpadding="3" cellspacing="0">
+ 214:  <tr>
+ 215:  <td width="85%" class="headerbg">Log Setting </td>
+ 216:  <td width="15%" class="headerbg"><a href="help_status.htm#status_log_settings" target="_blank"><img src="but_help1_0.gif" width="69" height="28" border="0" id="Image8" onMouseOver="MM_swapImage('Image8','','but_help1_1.gif',1)" onMouseOut="MM_swapImgRestore()"></a></td>
+ 217:  </tr>
+ 218:  </table>
+ 219:  <form id="form1" name="form1" method="post" action="/goform/formSetLog">
+ 220:  <table width="100%" border="0" cellpadding="5" cellspacing="1" bgcolor="#FFFFFF">
+ 221:  <tr>
+ 222:  <td align="right" class="bgblue">SMTP Authentication </td>
+ 223:  <td class="bggrey">
+ 224:  <input type="radio" name="smtp_enable" value="1" onclick="enable_smtp_auth()">
+ 225:  Enabled
+ 226:  <input type="radio" name="smtp_enable" value="0" onclick="enable_smtp_auth()">
+ 227:  Disabled </td>
+ 228:  </tr>
+
+2. root_form list (form name -> handler) built by websFormDefine @ 0x414f4c
+---------------------------------------------------------------------------
+websFormDefine(name, handler): malloc(0xc); node[0]=strdup(name); node[4]=handler; node[8]=0;
+appended to *root_form.
+
+0x00414f4c  lui      $gp, 0xfbf                                 
+0x00414f50  addiu    $gp, $gp, 0x3704                           
+0x00414f54  addu     $gp, $gp, $t9                              
+0x00414f58  addiu    $sp, $sp, -0x30                            
+0x00414f5c  sw       $gp, 0x10($sp)                             
+0x00414f60  sw       $s1, 0x1c($sp)                             
+0x00414f64  move     $s1, $a0                                   
+0x00414f68  addiu    $a0, $zero, 0xc                            
+0x00414f6c  sw       $s2, 0x20($sp)                             
+0x00414f70  sw       $s0, 0x18($sp)                             
+0x00414f74  sw       $ra, 0x28($sp)                             
+0x00414f78  sw       $gp, 0x24($sp)                             
+0x00414f7c  move     $s2, $a1                                   
+0x00414f80  lw       $t9, -0x7998($gp)                          ; malloc
+0x00414f84  jalr     $t9                                        
+0x00414f88  nop                                                 
+0x00414f8c  lw       $gp, 0x10($sp)                             
+0x00414f90  move     $s0, $v0                                   
+0x00414f94  beqz     $s0, 0x41500c                              
+0x00414f98  addiu    $v0, $zero, -1                             
+0x00414f9c  move     $a0, $s1                                   
+0x00414fa0  lw       $t9, -0x7ef0($gp)                          ; strlen
+0x00414fa4  jalr     $t9                                        
+0x00414fa8  nop                                                 
+0x00414fac  lw       $gp, 0x10($sp)                             
+0x00414fb0  addiu    $v0, $v0, 1                                ; 0x462cd6 'h'
+0x00414fb4  move     $a0, $v0                                   
+0x00414fb8  lw       $t9, -0x7998($gp)                          ; malloc
+0x00414fbc  jalr     $t9                                        
+0x00414fc0  nop                                                 
+0x00414fc4  lw       $gp, 0x10($sp)                             
+0x00414fc8  move     $a0, $v0                                   
+0x00414fcc  move     $a1, $s1                                   
+0x00414fd0  sw       $v0, ($s0)                                 
+0x00414fd4  lw       $t9, -0x77f8($gp)                          ; strcpy
+0x00414fd8  jalr     $t9                                        
+0x00414fdc  nop                                                 
+0x00414fe0  lw       $gp, 0x10($sp)                             
+0x00414fe4  lw       $v0, -0x7bc8($gp)                          ; root_form
+0x00414fe8  nop                                                 
+0x00414fec  lw       $v0, ($v0)                                 
+0x00414ff0  sw       $s2, 4($s0)                                
+0x00414ff4  bnez     $v0, 0x415024                              
+0x00414ff8  sw       $zero, 8($s0)                              
+0x00414ffc  lw       $at, -0x7bc8($gp)                          ; root_form
+0x00415000  nop                                                 
+0x00415004  sw       $s0, ($at)                                 
+0x00415008  move     $v0, $zero                                 
+0x0041500c  lw       $ra, 0x28($sp)                             
+0x00415010  lw       $s2, 0x20($sp)                             
+0x00415014  lw       $s1, 0x1c($sp)                             
+0x00415018  lw       $s0, 0x18($sp)                             
+0x0041501c  jr       $ra                                        
+0x00415020  addiu    $sp, $sp, 0x30                             
+0x00415024  move     $v1, $v0                                   
+0x00415028  lw       $v0, 8($v0)                                
+0x0041502c  beqz     $v0, 0x415048                              
+0x00415030  nop                                                 
+0x00415034  move     $a0, $v0                                   
+0x00415038  lw       $v0, 8($a0)                                
+0x0041503c  move     $v1, $a0                                   
+0x00415040  bnez     $v0, 0x415038                              
+0x00415044  move     $a0, $v0                                   
+0x00415048  b        0x415008                                   
+0x0041504c  sw       $s0, 8($v1)                                
+0x00415050  lui      $gp, 0xfbf                                 
+
+
+3. formSetLog is registered at start-up by websAspInit (0x415fec)
+------------------------------------------------------------------
+
+0x00415fd0  lw       $t9, -0x78b0($gp)                          ; websFormDefine
+0x00415fd4  jalr     $t9                                        
+0x00415fd8  nop                                                 
+0x00415fdc  lw       $gp, 0x10($sp)                             
+0x00415fe0  lw       $a0, -0x7fe0($gp)                          ; base 0x460000
+0x00415fe4  nop                                                 
+0x00415fe8  addiu    $a0, $a0, 0x2f34                           ; 0x462f34 'formSetLog'
+0x00415fec  lw       $a1, -0x7f08($gp)                          ; formSetLog
+0x00415ff0  lw       $t9, -0x78b0($gp)                          ; websFormDefine
+0x00415ff4  jalr     $t9                                        
+0x00415ff8  nop                                                 
+0x00415ffc  lw       $gp, 0x10($sp)                             
+
+
+4. init_get2 @ 0x408d74 scans the served .asp page body for "goform/" and calls log_boaform(name)
+--------------------------------------------------------------------------------------------------
+ 0x408e04  strstr(path, ".asp") -> only .asp files are scanned
+ 0x408e24  open(path); 0x408e9c mmap(); scans for "<%" (0x408f00) ... "%>" (0x408f28)
+ 0x4091f4  strstr(script_ptr, "goform/")   (0x461090)
+ 0x40920c  name = match + 7 ("goform/" length); stops at white space or '"'
+ 0x409294  log_boaform(name)               ; registers the form name as a side effect of serving the page
+
+Excerpt 1 (path check / open):
+
+0x00408dfc  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x00408e00  nop                                                 
+0x00408e04  addiu    $a1, $a1, 0x1060                           ; 0x461060 '.asp'
+0x00408e08  lw       $t9, -0x7bd4($gp)                          ; strstr
+0x00408e0c  jalr     $t9                                        
+0x00408e10  nop                                                 
+0x00408e14  lw       $gp, 0x18($sp)                             
+0x00408e18  move     $s7, $zero                                 
+0x00408e1c  beqz     $v0, 0x4092bc                              
+0x00408e20  addiu    $a0, $zero, 1                              
+0x00408e24  lw       $a0, 0x1c($s2)                             
+0x00408e28  move     $a1, $zero                                 
+0x00408e2c  addiu    $s4, $zero, -1                             
+0x00408e30  lw       $t9, -0x7ef8($gp)                          ; open
+0x00408e34  jalr     $t9                                        
+0x00408e38  nop                                                 
+0x00408e3c  lw       $gp, 0x18($sp)                             
+0x00408e40  beq      $v0, $s4, 0x409464                         
+
+Excerpt 2 (goform/ scan + log_boaform):
+0x004091e4  move     $s3, $s1                                   
+0x004091e8  move     $a0, $s3                                   
+0x004091ec  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x004091f0  nop                                                 
+0x004091f4  addiu    $a1, $a1, 0x1090                           ; 0x461090 'goform/'
+0x004091f8  lw       $t9, -0x7bd4($gp)                          ; strstr
+0x004091fc  jalr     $t9                                        
+0x00409200  nop                                                 
+0x00409204  beqz     $v0, 0x4092ac                              
+0x00409208  lw       $gp, 0x18($sp)                             
+0x0040920c  addiu    $s1, $v0, 7                                ; 0x46100f '?'
+0x00409210  lb       $a0, ($s1)                                 
+0x00409214  move     $s3, $s1                                   
+0x00409218  beqz     $a0, 0x409284                              
+0x0040921c  lbu      $s0, ($s1)                                 
+0x00409220  lw       $a1, -0x78c4($gp)                          ; __ctype_b
+0x00409224  nop                                                 
+0x00409228  lw       $a1, ($a1)                                 
+0x0040922c  sll      $v0, $a0, 1                                
+0x00409230  addu     $v0, $v0, $a1                              
+0x00409234  lhu      $v1, ($v0)                                 
+0x00409238  andi     $v1, $v1, 0x20                             
+0x0040923c  bnez     $v1, 0x409284                              
+0x00409240  nop                                                 
+0x00409244  addiu    $v0, $zero, 0x22                           
+0x00409248  beq      $a0, $v0, 0x409284                         
+0x0040924c  nop                                                 
+0x00409250  addiu    $a0, $zero, 0x22                           
+0x00409254  addiu    $s1, $s1, 1                                ; 0x461010 ''
+0x00409258  lb       $v1, ($s1)                                 
+0x0040925c  lbu      $s0, ($s1)                                 
+0x00409260  sll      $v0, $v1, 1                                
+0x00409264  beqz     $v1, 0x409284                              
+0x00409268  addu     $v0, $v0, $a1                              
+0x0040926c  lhu      $v0, ($v0)                                 
+0x00409270  andi     $v0, $v0, 0x20                             
+0x00409274  bnez     $v0, 0x409284                              
+0x00409278  nop                                                 
+0x0040927c  bne      $v1, $a0, 0x409254                         
+0x00409280  nop                                                 
+0x00409284  sll      $s0, $s0, 0x18                             
+0x00409288  sb       $zero, ($s1)                               
+0x0040928c  move     $a0, $s3                                   
+0x00409290  sra      $s0, $s0, 0x18                             
+0x00409294  lw       $t9, -0x7b14($gp)                          ; log_boaform
+0x00409298  jalr     $t9                                        
+0x0040929c  nop                                                 
+0x004092a0  lw       $gp, 0x18($sp)                             
+0x004092a4  b        0x4091e8                                   
+0x004092a8  sb       $s0, ($s1)                                 
+
+
+5. log_boaform @ 0x4153bc - 3-slot security_tbl registration
+------------------------------------------------------------
+security_tbl is a 3-entry array (entry stride 0x58):
+  +0x00 u32 valid flag; +0x04 char name[]; +0x50 ???; +0x54 time_t timestamp
+log_boaform(name):
+  0x41540c..0x4154b0: scans the 3 slots for a matching/oldest entry
+  0x4154f0..0x415560: strcpy(slot+4, name); time(&t); slot+0x50 = t; slot+0 = 1 (valid)
+
+Excerpt (registration):
+
+0x004154e0  addiu    $v0, $zero, -1                             
+0x004154e4  beq      $s4, $v0, 0x4154b8                         
+0x004154e8  nop                                                 
+0x004154ec  addiu    $v0, $zero, 3                              
+0x004154f0  beq      $s2, $v0, 0x415564                         
+0x004154f4  nop                                                 
+0x004154f8  sll      $s0, $s2, 1                                
+0x004154fc  addu     $s0, $s0, $s2                              
+0x00415500  sll      $s0, $s0, 2                                
+0x00415504  subu     $s0, $s0, $s2                              
+0x00415508  sll      $s0, $s0, 3                                
+0x0041550c  lw       $s1, -0x7834($gp)                          ; security_tbl
+0x00415510  nop                                                 
+0x00415514  addiu    $s1, $s1, 4                                ; 0x4660b4 '"Invalid Host Name! Please enter characters in A(a)~Z(z) or '
+0x00415518  addu     $s1, $s1, $s0                              
+0x0041551c  move     $a1, $s5                                   
+0x00415520  move     $a0, $s1                                   
+0x00415524  lw       $t9, -0x77f8($gp)                          ; strcpy
+0x00415528  jalr     $t9                                        
+0x0041552c  nop                                                 
+0x00415530  lw       $gp, 0x10($sp)                             
+0x00415534  addiu    $a0, $sp, 0x18                             
+0x00415538  lw       $t9, -0x7d24($gp)                          ; time
+0x0041553c  jalr     $t9                                        
+0x00415540  nop                                                 
+0x00415544  lw       $gp, 0x10($sp)                             
+0x00415548  sw       $v0, 0x50($s1)                             
+0x0041554c  addiu    $v0, $zero, 1                              
+0x00415550  lw       $at, -0x7834($gp)                          ; security_tbl
+0x00415554  nop                                                 
+0x00415558  addu     $at, $at, $s0                              
+0x0041555c  b        0x4154b8                                   
+0x00415560  sw       $v0, ($at)                                 
+0x00415564  b        0x4154f8                                   
+0x00415568  move     $s2, $s4                                   
+
+
+6. handleForm @ 0x416d58
+------------------------
+ 0x416d9c  strstr(cgi_path, "/goform/")
+ 0x416db4..0x416e04: walks root_form linked list; compares strlen and memcmp with <name> after /goform/;
+                      if no match -> send_r_not_found (404)
+ 0x416e54..0x416e68: call sub_415788()  ; returns 1 if any security_tbl slot valid ("table non-empty")
+                      if 0 -> send_r_forbidden (403)
+ 0x416e70..0x416e88: call sub_415638(name)
+                      returns 1 if name is "formSetWizard2"/"formAutoDetecWAN_wizard4",
+                      or if name is found in security_tbl with now - timestamp < 0x12d (301 s);
+                      if 0 -> send_r_forbidden (403)
+ 0x416ec8  send_r_request_ok
+ 0x416ef8  call root_form node->handler   ; no Origin/Referer check anywhere
+
+Excerpt:
+
+0x00416d90  move     $a0, $s3                                   
+0x00416d94  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x00416d98  nop                                                 
+0x00416d9c  addiu    $a1, $a1, 0x3448                           ; 0x463448 '/goform/'
+0x00416da0  lw       $t9, -0x7bd4($gp)                          ; strstr
+0x00416da4  jalr     $t9                                        
+0x00416da8  nop                                                 
+0x00416dac  beqz     $v0, 0x416e08                              
+0x00416db0  lw       $gp, 0x10($sp)                             
+0x00416db4  lw       $s2, -0x7bc8($gp)                          ; root_form
+0x00416db8  nop                                                 
+0x00416dbc  lw       $s2, ($s2)                                 
+0x00416dc0  addiu    $s1, $v0, 8                                ; 0x463448 '/goform/'
+0x00416dc4  move     $a0, $s1                                   
+0x00416dc8  lw       $t9, -0x7ef0($gp)                          ; strlen
+0x00416dcc  jalr     $t9                                        
+0x00416dd0  nop                                                 
+0x00416dd4  lw       $gp, 0x10($sp)                             
+0x00416dd8  lw       $a0, ($s2)                                 
+0x00416ddc  move     $s0, $v0                                   
+0x00416de0  lw       $t9, -0x7ef0($gp)                          ; strlen
+0x00416de4  jalr     $t9                                        
+0x00416de8  nop                                                 
+0x00416dec  lw       $gp, 0x10($sp)                             
+0x00416df0  move     $a2, $s0                                   
+0x00416df4  beq      $s0, $v0, 0x416e3c                         
+0x00416df8  move     $a0, $s1                                   
+0x00416dfc  lw       $v0, 8($s2)                                
+0x00416e00  bnez     $v0, 0x416dc4                              
+0x00416e04  move     $s2, $v0                                   
+0x00416e08  move     $a0, $s4                                   
+0x00416e0c  lw       $t9, -0x7abc($gp)                          ; send_r_not_found
+0x00416e10  jalr     $t9                                        
+0x00416e14  nop                                                 
+0x00416e18  lw       $gp, 0x10($sp)                             
+0x00416e1c  lw       $ra, 0x30($sp)                             
+0x00416e20  lw       $s4, 0x28($sp)                             
+0x00416e24  lw       $s3, 0x24($sp)                             
+0x00416e28  lw       $s2, 0x20($sp)                             
+0x00416e2c  lw       $s1, 0x1c($sp)                             
+0x00416e30  lw       $s0, 0x18($sp)                             
+0x00416e34  jr       $ra                                        
+0x00416e38  addiu    $sp, $sp, 0x38                             
+0x00416e3c  lw       $a1, ($s2)                                 
+0x00416e40  lw       $t9, -0x7c7c($gp)                          ; memcmp
+0x00416e44  jalr     $t9                                        
+0x00416e48  nop                                                 
+0x00416e4c  bnez     $v0, 0x416dfc                              
+0x00416e50  lw       $gp, 0x10($sp)                             
+0x00416e54  lw       $t9, -0x7fdc($gp)                          ; base 0x410000
+0x00416e58  nop                                                 
+0x00416e5c  addiu    $t9, $t9, 0x5788                           ; 0x415788 "<\x1c\x0f¿'\x9c.È\x03\x99à!"
+0x00416e60  jalr     $t9                                        
+0x00416e64  nop                                                 
+0x00416e68  beqz     $v0, 0x416e90                              
+0x00416e6c  lw       $gp, 0x10($sp)                             
+0x00416e70  lw       $a0, ($s2)                                 
+0x00416e74  lw       $t9, -0x7fdc($gp)                          ; base 0x410000
+0x00416e78  nop                                                 
+0x00416e7c  addiu    $t9, $t9, 0x5638                           ; 0x415638 "<\x1c\x0f¿'\x9c0\x18\x03\x99à!'½ÿÀ¯¼"
+0x00416e80  jalr     $t9                                        
+0x00416e84  nop                                                 
+0x00416e88  bnez     $v0, 0x416ea8                              
+0x00416e8c  lw       $gp, 0x10($sp)                             
+0x00416e90  move     $a0, $s4                                   
+0x00416e94  lw       $t9, -0x7d34($gp)                          ; send_r_forbidden
+0x00416e98  jalr     $t9                                        
+0x00416e9c  nop                                                 
+0x00416ea0  b        0x416e1c                                   
+0x00416ea4  lw       $gp, 0x10($sp)                             
+0x00416ea8  lw       $a0, ($s2)                                 
+0x00416eac  lw       $t9, -0x7fdc($gp)                          ; base 0x410000
+0x00416eb0  nop                                                 
+0x00416eb4  addiu    $t9, $t9, 0x5580                           ; 0x415580 "<\x1c\x0f¿'\x9c0Ð\x03\x99à!'½ÿÐ¯¼"
+0x00416eb8  jalr     $t9                                        
+0x00416ebc  nop                                                 
+0x00416ec0  lw       $gp, 0x10($sp)                             
+0x00416ec4  move     $a0, $s4                                   
+0x00416ec8  lw       $t9, -0x7a10($gp)                          ; send_r_request_ok
+0x00416ecc  jalr     $t9                                        
+0x00416ed0  nop                                                 
+0x00416ed4  lw       $gp, 0x10($sp)                             
+0x00416ed8  lw       $v1, 0xb0($s4)                             
+0x00416edc  addiu    $v0, $zero, 1                              
+0x00416ee0  beq      $v1, $v0, 0x416f1c                         
+0x00416ee4  nop                                                 
+0x00416ee8  lw       $v0, 4($s2)                                
+0x00416eec  move     $a0, $s4                                   
+0x00416ef0  move     $a1, $zero                                 
+0x00416ef4  move     $a2, $zero                                 
+0x00416ef8  move     $t9, $v0                                   
+0x00416efc  jalr     $t9                                        
+0x00416f00  nop                                                 
+0x00416f04  lw       $gp, 0x10($sp)                             
+
+
+7. sub_415788 (table non-empty check) and sub_415638 (name presence check)
+--------------------------------------------------------------------------
+
+0x00415788  lui      $gp, 0xfbf                                 
+0x0041578c  addiu    $gp, $gp, 0x2ec8                           
+0x00415790  addu     $gp, $gp, $t9                              
+0x00415794  move     $a1, $zero                                 
+0x00415798  lw       $a0, -0x7834($gp)                          ; security_tbl
+0x0041579c  lw       $v0, ($a0)                                 
+0x004157a0  addiu    $a1, $a1, 1                                ; 0x462ded 'ormAutoDetecWAN_wizard4'
+0x004157a4  slti     $v1, $a1, 3                                
+0x004157a8  addiu    $a0, $a0, 0x58                             ; 0x462d5c '0.94.14rc21'
+0x004157ac  bnez     $v0, 0x4157c0                              
+0x004157b0  addiu    $a2, $zero, 1                              
+0x004157b4  bnez     $v1, 0x41579c                              
+0x004157b8  nop                                                 
+0x004157bc  move     $a2, $zero                                 
+0x004157c0  jr       $ra                                        
+0x004157c4  move     $v0, $a2                                   
+0x004157c8  lui      $gp, 0xfbf                                 
+
+0x00415638  lui      $gp, 0xfbf                                 
+0x0041563c  addiu    $gp, $gp, 0x3018                           
+0x00415640  addu     $gp, $gp, $t9                              
+0x00415644  addiu    $sp, $sp, -0x40                            
+0x00415648  sw       $gp, 0x10($sp)                             
+0x0041564c  sw       $s5, 0x34($sp)                             
+0x00415650  sw       $s3, 0x2c($sp)                             
+0x00415654  sw       $ra, 0x3c($sp)                             
+0x00415658  sw       $gp, 0x38($sp)                             
+0x0041565c  sw       $s4, 0x30($sp)                             
+0x00415660  sw       $s2, 0x28($sp)                             
+0x00415664  sw       $s1, 0x24($sp)                             
+0x00415668  sw       $s0, 0x20($sp)                             
+0x0041566c  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x00415670  nop                                                 
+0x00415674  addiu    $a1, $a1, 0x2ddc                           ; 0x462ddc 'formSetWizard2'
+0x00415678  move     $s5, $a0                                   
+0x0041567c  lw       $t9, -0x7d58($gp)                          ; strcmp
+0x00415680  jalr     $t9                                        
+0x00415684  nop                                                 
+0x00415688  lw       $gp, 0x10($sp)                             
+0x0041568c  beqz     $v0, 0x4156b8                              
+0x00415690  move     $s3, $zero                                 
+0x00415694  move     $a0, $s5                                   
+0x00415698  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0041569c  nop                                                 
+0x004156a0  addiu    $a1, $a1, 0x2dec                           ; 0x462dec 'formAutoDetecWAN_wizard4'
+0x004156a4  lw       $t9, -0x7d58($gp)                          ; strcmp
+0x004156a8  jalr     $t9                                        
+0x004156ac  nop                                                 
+0x004156b0  bnez     $v0, 0x4156e4                              
+0x004156b4  lw       $gp, 0x10($sp)                             
+0x004156b8  addiu    $s3, $zero, 1                              
+0x004156bc  move     $v0, $s3                                   
+0x004156c0  lw       $ra, 0x3c($sp)                             
+
+0x004156e4  lw       $s1, -0x7834($gp)                          ; security_tbl
+0x004156e8  nop                                                 
+0x004156ec  addiu    $s1, $s1, 4                                ; 0x4660b9 'lid Host Name! Please enter characters in A(a)~Z(z) or 0-9 w'
+0x004156f0  move     $s0, $zero                                 
+0x004156f4  addiu    $s4, $s1, -4                               ; 0x4660b5 'Invalid Host Name! Please enter characters in A(a)~Z(z) or 0'
+0x004156f8  move     $s2, $zero                                 
+0x004156fc  lw       $v0, -0x7834($gp)                          ; security_tbl
+0x00415700  nop                                                 
+0x00415704  addu     $v0, $v0, $s2                              
+0x00415708  lw       $v0, ($v0)                                 
+0x0041570c  move     $a1, $s1                                   
+0x00415710  addiu    $s0, $s0, 1                                ; 0x461c7c 'HOST'
+0x00415714  move     $a0, $s5                                   
+0x00415718  beqz     $v0, 0x415734                              
+0x0041571c  addiu    $s1, $s1, 0x58                             ; 0x466111 ''
+0x00415720  lw       $t9, -0x7d58($gp)                          ; strcmp
+0x00415724  jalr     $t9                                        
+0x00415728  nop                                                 
+0x0041572c  beqz     $v0, 0x41574c                              
+0x00415730  lw       $gp, 0x10($sp)                             
+0x00415734  slti     $v0, $s0, 3                                
+0x00415738  addiu    $s2, $s2, 0x58                             ; 0x462df5 'etecWAN_wizard4'
+0x0041573c  bnez     $v0, 0x4156fc                              
+0x00415740  addiu    $s4, $s4, 0x58                             ; 0x46610d '_ip'
+0x00415744  b        0x4156bc                                   
+0x00415748  nop                                                 
+0x0041574c  addiu    $a0, $sp, 0x18                             
+0x00415750  lw       $t9, -0x7d24($gp)                          ; time
+0x00415754  jalr     $t9                                        
+0x00415758  nop                                                 
+0x0041575c  lw       $gp, 0x10($sp)                             
+0x00415760  lw       $v1, -0x7834($gp)                          ; security_tbl
+0x00415764  nop                                                 
+0x00415768  addu     $v1, $v1, $s2                              
+0x0041576c  lw       $v1, 0x54($v1)                             
+0x00415770  subu     $v0, $v0, $v1                              
+0x00415774  slti     $v0, $v0, 0x12d                            
+0x00415778  bnez     $v0, 0x4156b8                              
+0x0041577c  nop                                                 
+0x00415780  b        0x4156bc                                   
+0x00415784  sw       $zero, ($s4)                               
+0x00415788  lui      $gp, 0xfbf                                 
+
+
+8. Referer / Origin handling in boa
+-----------------------------------
+There is no "Origin" header handling string in /bin/boa. Matches for (?i)origin in the whole binary:
+  file_off 0x6acb3: b'original entry!"'
+Matches for (?i)referer in the whole binary:
+  file_off 0x61c98: 'REFERER'
+
+The single "REFERER" string (0x461c98) is referenced only in two places in the request header
+parser (0x40f328 and 0x40f3d0), where the header value is copied into the CGI environment
+(add_cgi_env(req, "REFERER", value, 1)) for use by CGI programs. handleForm (0x416d58) does not
+read it; the only gates in handleForm are the root_form lookup (0x416db4..0x416e04) and the
+security_tbl checks (0x416e54..0x416e88) shown above.
+
+Excerpt of the REFERER header parsing:
+
+0x0040f31c  move     $a0, $s2                                   
+0x0040f320  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0040f324  nop                                                 
+0x0040f328  addiu    $a1, $a1, 0x1c98                           ; 0x461c98 'REFERER'
+0x0040f32c  addiu    $a2, $zero, 8                              
+0x0040f330  lw       $t9, -0x7c7c($gp)                          ; memcmp
+0x0040f334  jalr     $t9                                        
+0x0040f338  nop                                                 
+0x0040f33c  beqz     $v0, 0x40f3c0                              
+0x0040f340  lw       $gp, 0x10($sp)                             
+0x0040f344  move     $a0, $s2                                   
+0x0040f348  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0040f34c  nop                                                 
+0x0040f350  addiu    $a1, $a1, 0x1ca0                           ; 0x461ca0 'RANGE'
+0x0040f354  addiu    $a2, $zero, 6                              
+0x0040f358  lw       $t9, -0x7c7c($gp)                          ; memcmp
+0x0040f35c  jalr     $t9                                        
+0x0040f360  nop                                                 
+0x0040f364  bnez     $v0, 0x40f19c                              
+0x0040f368  lw       $gp, 0x10($sp)                             
+0x0040f36c  lw       $v0, 0x20($s3)                             
+0x0040f370  beqz     $v0, 0x40f38c                              
+0x0040f374  nop                                                 
+0x0040f378  lw       $v1, 4($v0)                                
+0x0040f37c  lui      $v0, 0x7fff                                
+0x0040f380  ori      $v0, $v0, 0xffff                           
+0x0040f384  beq      $v1, $v0, 0x40effc                         
+0x0040f388  addiu    $a0, $zero, 1                              
+0x0040f38c  move     $a0, $s3                                   
+0x0040f390  move     $a1, $s0                                   
+0x0040f394  lw       $t9, -0x7ed0($gp)                          ; range_parse
+0x0040f398  jalr     $t9                                        
+0x0040f39c  nop                                                 
+0x0040f3a0  bnez     $v0, 0x40f19c                              
+0x0040f3a4  lw       $gp, 0x10($sp)                             
+0x0040f3a8  move     $a0, $s3                                   
+0x0040f3ac  lw       $t9, -0x7a38($gp)                          ; send_r_invalid_range
+0x0040f3b0  jalr     $t9                                        
+0x0040f3b4  nop                                                 
+0x0040f3b8  b        0x40f194                                   
+0x0040f3bc  lw       $gp, 0x10($sp)                             
+0x0040f3c0  move     $a0, $s3                                   
+0x0040f3c4  sw       $s0, 0x68($s3)                             
+0x0040f3c8  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0040f3cc  nop                                                 
+0x0040f3d0  addiu    $a1, $a1, 0x1c98                           ; 0x461c98 'REFERER'
+0x0040f3d4  move     $a2, $s0                                   
+0x0040f3d8  addiu    $a3, $zero, 1                              
+0x0040f3dc  lw       $t9, -0x7e38($gp)                          ; add_cgi_env
+0x0040f3e0  jalr     $t9                                        
+0x0040f3e4  nop                                                 
+
