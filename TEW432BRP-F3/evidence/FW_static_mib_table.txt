@@ -1,0 +1,15 @@
+apmib.so MIB descriptor table (TRENDnet TEW-432BRP FW3.10B20)
+=============================================================
+/lib/apmib.so, .data vaddr 0x47100 (file offset 0x7100), table begins at vaddr 0x47110 (file offset 0x7110).
+Layout of each 0x30-byte entry (verified against apmib_get @ 0x3960, which indexes table+i*0x30 and
+switches on entry+0x24 type, copying from pMib_data+entry+0x28):
+    u32 id; char name[32]; u32 type; u32 offset; u32 size;
+
+Selected entries:
+id=106 (0x06a)  name=PPP_USER_NAME            type=2 offset=0xbeb size=72  table_vaddr=0x47290 file_off=0x7290
+id=148 (0x094)  name=PPTP_USER_NAME           type=2 offset=0x2a60 size=72  table_vaddr=0x47890 file_off=0x7890
+id=334 (0x14e)  name=L2TP_USER_NAME           type=2 offset=0x2b42 size=72  table_vaddr=0x47b90 file_off=0x7b90
+id=261 (0x105)  name=PPP_SERVICE_NAME         type=2 offset=0x2f9d size=64  table_vaddr=0x48970 file_off=0x8970
+id=419 (0x1a3)  name=PPPOE_RU_SERVICE_NAME    type=2 offset=0x392e size=64  table_vaddr=0x49180 file_off=0x9180
+id=449 (0x1c1)  name=L2TP_RU_USER_NAME        type=2 offset=0x3c4e size=72  table_vaddr=0x49810 file_off=0x9810
+Note: PPP_USER_NAME = 106, PPTP_USER_NAME = 148 (for comparison; PPTP path is a separate handler).
