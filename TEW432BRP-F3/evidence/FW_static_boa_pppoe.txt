@@ -1,0 +1,131 @@
+TRENDnet TEW-432BRP D1.2R firmware FW3.10B20 - static evidence for TEW432BRP-F3
+===============================================================================
+Firmware image: TEW432BRP_D1.2R_FW3.10B20.bin
+SHA-256: 95d874ce56e2c4257f9006670237618f5036973ba27c11ad0b6e06a152028a78
+MD5:     a3483452d84486022336a54103575486
+Rootfs: squashfs 2.0 big-endian at file offset 0x75422 (480290), extracted with sasquatch.
+Binaries: /bin/boa (ELF 32-bit MSB MIPS, stripped, dynamic symbols present), /lib/apmib.so
+
+1. /bin/boa - SetWANPPPoE_Handler
+---------------------------------
+Symbol (dynsym, .text): SetWANPPPoE_Handler @ 0x0043a3cc
+formSetWanPPPoE @ 0x0043b8b4 calls SetWANPPPoE_Handler at 0x0043b93c/0x0043b940
+formSetWanPPPoE_RU @ 0x0043a0c4 calls SetWANPPPoE_Handler at 0x0043a14c/0x0043a150
+
+  websGetVar(req, "service_name", "")        @ 0x0043a4d8 / 0x0043a4ec  (rodata 0x467248)
+  select MIB id: 0x105 (261) or 0x1a3 (419)  @ 0x0043a504 / 0x0043a508  (s3 = RU/other flag)
+  if (service_name[0] != 0) -> 0x43b564:
+       apmib_set(MIB_id, service_name)       @ 0x0043b568..0x0043b570   (no length/charset filtering)
+
+Excerpt (annotated disassembly; $gp = 0x10008650):
+
+0x0043a4d0  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0043a4d4  nop                                                 
+0x0043a4d8  addiu    $a1, $a1, 0x7248                           ; 0x467248 'service_name'
+0x0043a4dc  move     $a0, $s5                                   
+0x0043a4e0  lw       $a2, -0x7fe0($gp)                          ; base 0x460000
+0x0043a4e4  nop                                                 
+0x0043a4e8  addiu    $a2, $a2, 0x6024                           ; 0x466024 ''
+0x0043a4ec  lw       $t9, -0x7bf8($gp)                          ; websGetVar
+0x0043a4f0  jalr     $t9                                        
+0x0043a4f4  nop                                                 
+0x0043a4f8  lw       $gp, 0x10($sp)                             
+0x0043a4fc  move     $a1, $v0                                   
+0x0043a500  beqz     $s3, 0x43a50c                              
+0x0043a504  addiu    $s1, $zero, 0x105                          
+0x0043a508  addiu    $s1, $zero, 0x1a3                          
+0x0043a50c  lb       $v0, ($a1)                                 
+0x0043a510  bnez     $v0, 0x43b564                              
+0x0043a514  nop                                                 
+
+0x0043b564  move     $a0, $s1                                   
+0x0043b568  lw       $t9, -0x7ab0($gp)                          ; apmib_set
+0x0043b56c  jalr     $t9                                        
+0x0043b570  nop                                                 
+0x0043b574  bnez     $v0, 0x43a520                              
+0x0043b578  lw       $gp, 0x10($sp)                             
+
+
+2. /bin/boa - SetWANL2TP_Handler (MIB 334 / 449 path)
+-----------------------------------------------------
+Symbol: SetWANL2TP_Handler @ 0x0043d7c8
+  websGetVar(req, "user_name", "")           @ 0x0043d8d8 / 0x0043d8ec  (rodata 0x467258)
+  select MIB id: 0x14e (334) or 0x1c1 (449)  @ 0x0043d904 / 0x0043d908
+  apmib_set(MIB_id, user_name)               @ 0x0043e8cc..0x0043e8d4
+  error string "Set L2TP user name MIB error!" @ 0x4676d0
+Excerpt:
+
+0x0043d8d0  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0043d8d4  nop                                                 
+0x0043d8d8  addiu    $a1, $a1, 0x7258                           ; 0x467258 'user_name'
+0x0043d8dc  move     $a0, $s4                                   
+0x0043d8e0  lw       $a2, -0x7fe0($gp)                          ; base 0x460000
+0x0043d8e4  nop                                                 
+0x0043d8e8  addiu    $a2, $a2, 0x6024                           ; 0x466024 ''
+0x0043d8ec  lw       $t9, -0x7bf8($gp)                          ; websGetVar
+0x0043d8f0  jalr     $t9                                        
+0x0043d8f4  nop                                                 
+0x0043d8f8  lw       $gp, 0x10($sp)                             
+0x0043d8fc  move     $a1, $v0                                   
+0x0043d900  beqz     $s3, 0x43d90c                              
+0x0043d904  addiu    $s1, $zero, 0x14e                          
+0x0043d908  addiu    $s1, $zero, 0x1c1                          
+0x0043d90c  lb       $v0, ($a1)                                 
+0x0043d910  beqz     $v0, 0x43e97c                              
+0x0043d914  nop                                                 
+0x0043d918  beqz     $s5, 0x43e8cc                              
+0x0043d91c  move     $a0, $s1                                   
+0x0043d920  bnez     $s3, 0x43e8a8                              
+0x0043d924  nop                                                 
+
+0x0043e8a8  lw       $a0, -0x784c($gp)                          ; pWizMib
+0x0043e8ac  nop                                                 
+0x0043e8b0  lw       $a0, ($a0)                                 
+0x0043e8b4  move     $a2, $a1                                   
+0x0043e8b8  lw       $a1, -0x7fe0($gp)                          ; base 0x460000
+0x0043e8bc  nop                                                 
+0x0043e8c0  addiu    $a1, $a1, 0x5fec                           ; 0x465fec '%s'
+0x0043e8c4  b        0x43d948                                   
+0x0043e8c8  addiu    $a0, $a0, 0x576                            ; 0x467c42 'pid'
+0x0043e8cc  lw       $t9, -0x7ab0($gp)                          ; apmib_set
+0x0043e8d0  jalr     $t9                                        
+0x0043e8d4  nop                                                 
+0x0043e8d8  bnez     $v0, 0x43d958                              
+0x0043e8dc  lw       $gp, 0x10($sp)                             
+0x0043e8e0  lw       $v0, -0x7fe0($gp)                          ; base 0x460000
+
+
+3. /bin/boa - other PPPoE/L2TP form/wizard callers (context)
+-----------------------------------------------------------
+r2 xrefs to SetWANPPPoE_Handler:
+  formSetWAN_Wizard534        @ 0x4372a4 (lw t9) / 0x4372a8 (jalr)
+  formSetWAN_Wizard534_RU     @ 0x43737c / 0x437380
+  formSetWanPPPoE_RU          @ 0x43a14c / 0x43a150
+  formSetWanPPPoE             @ 0x43b93c / 0x43b940
+r2 xrefs to formSetWanPPPoE/formSetWanPPPoE_RU: registered in websAspInit (0x415e4c, 0x41644c).
+
+4. /lib/apmib.so - MIB table: numeric id -> name/size
+----------------------------------------------------
+apmib.so MIB descriptor table (entries of 0x30 bytes):
+  struct { u32 id; char name[32]; u32 type; u32 offset; u32 size; }
+Verified entries:
+  id 261 (0x105) = PPP_SERVICE_NAME        type=2 (string) offset=0x2f9d size=64
+  id 334 (0x14e) = L2TP_USER_NAME          type=2 (string) offset=0x2b42 size=72
+  id 419 (0x1a3) = PPPOE_RU_SERVICE_NAME   type=2 (string) offset=0x392e size=64
+  id 449 (0x1c1) = L2TP_RU_USER_NAME       type=2 (string) offset=0x3c4e size=72
+(see FW_static_mib_table.txt)
+
+5. Scripts
+----------
+/bin/pppoe.sh      reads  PPP_SERVICE_NAME (MIB 261), writes it into /etc/ppp/options, starts pppd
+/bin/pppoe_ru.sh   reads  PPPOE_RU_SERVICE_NAME (MIB 419), same
+/bin/l2tp.sh       reads  L2TP_USER_NAME (MIB 334), writes into /etc/ppp/options, l2tpd uses pppoptfile=/etc/ppp/options
+/bin/l2tp_ru.sh    reads  L2TP_RU_USER_NAME (MIB 449), same
+(see FW_static_scripts.txt)
+
+6. /bin/pppd
+-------------
+  "pty" option is present: "pty\0" at file offset 0x3d434 followed by
+  "Script to run on pseudo-tty master ..."; global symbol ptycommand at 0x472a;
+  strings "/bin/sh" and "-c" at 0x37c58.
+  (see FW_static_pppd_pty.txt)
