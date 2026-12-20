@@ -1,0 +1,301 @@
+TRENDnet TEW-432BRP FW3.10B20 - WAN scripts, /etc/profile, boa.conf excerpts
+===============================================================================
+All scripts are root-owned and are started by /bin/boa (boa.conf: User root).
+
+/etc/profile (startup of mpserver and hnapd - see F8):
+  44: hnapd&
+  46: # start Cameo mp daemon
+  47: mpserver&
+
+/etc/boa/boa.conf:
+  25: Port 80
+  48: User root
+
+/bin/pppoe.sh (MIB 261 PPP_SERVICE_NAME -> /etc/ppp/options):
+   4: OPTIONS=/etc/ppp/options
+  15: eval `flash get PPP_USER_NAME`
+  16: eval `flash get PPP_PASSWORD`
+  17: eval `flash get PPP_IDLE_TIME`
+  18: eval `flash get PPP_CONNECT_TYPE`
+  19: eval `flash get PPP_MTU_SIZE`
+  20: eval `flash get DNS_MODE`
+  21: eval `flash get DNS1`
+  22: eval `flash get DNS2`
+  23: eval `flash get DNS3`
+  24: eval `flash get PPP_SERVICE_NAME`
+  44: eval `flash get WAN_DHCP`
+  69: eval `flash get PPPOE_WAN_IP_DYNAMIC`
+  71:   eval `flash get PPPOE_IP_ADDR`
+  76: if [ -n "$PPP_SERVICE_NAME" ]; then
+  77:   echo "plugin /etc/ppp/plugins/libplugin.a rp_pppoe_service \"$PPP_SERVICE_NAME\" $WAN" >> $OPTIONS
+ 117: #   pppd &
+ 132:   eval `flash get PPP_CONNECT_TYPE`
+ 133:   eval `flash get WAN_DHCP`
+ 145:     #pppd pty "pppoe -I $WAN -m $MSS -s"
+ 146:     pppd 
+ 161:   eval `flash get PPP_CONNECT_TYPE`
+ 162:   eval `flash get WAN_DHCP`
+ 185:     #pppd pty "pppoe -I $WAN -T 80 -U -m $MSS -s"  
+ 186:     pppd 
+ 205:    #pppd pty "pppoe -I $WAN -m $MSS -s" &
+ 206:    pppd &
+  full lines 100-210:
+ 100:         	if [ ! -r $RESOLV_CONF ]; then
+ 101: 			echo nameserver $DNS2 >> $RESOLV_CONF
+ 102: 		fi
+ 103:       fi 
+ 104:       dnrd $DNS
+ 105:    fi
+ 106: #fi
+ 107: 
+ 108: 
+ 109: if [ -r "$PPPFILE" ]; then
+ 110:   rm $PPPFILE
+ 111: fi
+ 112: 
+ 113: 
+ 114: #if [ $1 = "mconnect" ]; then
+ 115: #     echo "PPPOE connect manually!!"
+ 116: #   sleep 5
+ 117: #   pppd &
+ 118: #  exit
+ 119: #fi
+ 120: 
+ 121: 
+ 122: 
+ 123: if [ $PPP_CONNECT_TYPE = 0 ] ; then
+ 124:   {
+ 125:    if [ $1 = "mconnect" ]; then
+ 126:    if [ -r "$MCONNECTFILE" ]; then
+ 127:    	rm -f $MCONNECTFILE
+ 128:     fi
+ 129:     fi
+ 130:   while [ true ]; 
+ 131:   do
+ 132:   eval `flash get PPP_CONNECT_TYPE`
+ 133:   eval `flash get WAN_DHCP`
+ 134: 
+ 135:   if [ $WAN_DHCP != 3 ] || [ $PPP_CONNECT_TYPE != 0 ]; then
+ 136:     break
+ 137:   fi
+ 138:   if [ ! -r "$CONNECTFILE" ]  && [ $PPP_CONNECT_TYPE = 0 ]; then
+ 139:     echo "pass" > $CONNECTFILE
+ 140:     if [ ! -f $FIRSTFILE ]; then
+ 141:       echo "pass" > $FIRSTFILE
+ 142:       #upnp.sh
+ 143:     fi
+ 144:     sleep 5
+ 145:     #pppd pty "pppoe -I $WAN -m $MSS -s"
+ 146:     pppd 
+ 147:   fi
+ 148:   sleep 3
+ 149:   done
+ 150:   rm -f $FIRSTFILE
+ 151:   } &
+ 152: fi
+ 153:  
+ 154: if [ $PPP_CONNECT_TYPE = 2 ] ; then
+ 155:   {
+ 156: 
+ 157:   echo "demand" >> $OPTIONS
+ 158:   echo "idle $PPP_IDLE_TIME" >> $OPTIONS
+ 159:   while [ true ]; 
+ 160:   do
+ 161:   eval `flash get PPP_CONNECT_TYPE`
+ 162:   eval `flash get WAN_DHCP`
+ 163: 
+ 164:   if [ $WAN_DHCP != 3 ] || [ $PPP_CONNECT_TYPE != 2 ]; then
+ 165:     break
+ 166:   fi
+ 167:   if [ ! -r "$CONNECTFILE" ]  && [ $PPP_CONNECT_TYPE = 2 ]; then
+ 168:     echo "pass" > $CONNECTFILE
+ 169:    if [ $1 = "mconnect" ]; then 
+ 170:     if [ -r "$MCONNECTFILE" ]; then
+ 171:     	#echo "can read $MCONNECTFILE"
+ 172: 	echo "mconnect " >> $OPTIONS
+ 173: 	else
+ 174: 	#echo "pppoe.sh can not read $MCONNECTFILE"
+ 175: 	rm -f $CONNECTFILE
+ 176: 	pppoe.sh all eth1
+ 177: 	exit
+ 178:     fi
+ 179:     fi
+ 180:     if [ ! -f $FIRSTDEMAND ]; then
+ 181:       echo "pass" > $FIRSTDEMAND
+ 182:       #upnp.sh
+ 183:     fi
+ 184:     sleep 5
+ 185:     #pppd pty "pppoe -I $WAN -T 80 -U -m $MSS -s"  
+ 186:     pppd 
+ 187:   fi
+ 188:   sleep 3
+ 189:   done
+ 190:   rm -f $FIRSTDEMAND
+ 191:   } &
+ 192: fi
+ 193: 
+ 194: 
+ 195: if [ $PPP_CONNECT_TYPE = 1 ]; then
+ 196:    #upnp.sh
+ 197:    if [ $1 = "mconnect" ]; then
+ 198:    if [ -r "$MCONNECTFILE" ]; then
+ 199:    	rm -f $MCONNECTFILE
+ 200:     fi
+ 201:     fi
+ 202:    if [ $ENABLE_CONNECT = 1 ]; then
+ 203:      echo "PPPOE connect!!"
+ 204:    sleep 5
+ 205:    #pppd pty "pppoe -I $WAN -m $MSS -s" &
+ 206:    pppd &
+ 207:    fi
+ 208: fi
+ 209: 
+
+/bin/pppoe_ru.sh (MIB 419 PPPOE_RU_SERVICE_NAME -> /etc/ppp/options):
+  24: eval `flash get PPPOE_RU_SERVICE_NAME`
+  78: if [ -n "$PPPOE_RU_SERVICE_NAME" ]; then
+  79:   echo "plugin /etc/ppp/plugins/libplugin.a rp_pppoe_service \"$PPPOE_RU_SERVICE_NAME\" $WAN" >> $OPTIONS
+ 118: #   pppd &
+ 140:     #pppd pty "pppoe -I $WAN -m $MSS -s"
+ 141:     pppd 
+ 179:     #pppd pty "pppoe -I $WAN -T 80 -U -m $MSS -s"  
+ 182:     killall -9 pppd 2> /dev/null
+ 183:     pppd 
+ 203:    #pppd pty "pppoe -I $WAN -m $MSS -s" &
+ 204:    pppd &
+
+/bin/l2tp.sh (MIB 334 L2TP_USER_NAME -> /etc/ppp/options):
+   5: L2TPCONF=/etc/ppp/l2tpd.conf
+   6: OPTIONS=/etc/ppp/options
+  19: eval `flash get L2TP_USER_NAME`
+  99: 		killall -9 pppd 2> /dev/null
+ 107: #if [ -n "$L2TP_USER_NAME" ] ; then
+ 108:   echo "user \"$L2TP_USER_NAME\"" > $OPTIONS
+ 110:   echo "\"$L2TP_USER_NAME\"	*	\"$L2TP_PASSWORD\"" >> $PAPFILE
+ 112:   echo "\"$L2TP_USER_NAME\"	*	\"$L2TP_PASSWORD\"" >> $CHAPFILE
+ 115: echo "lock" >> $OPTIONS  
+ 116: echo "noauth" >> $OPTIONS  
+ 117: echo "defaultroute" >> $OPTIONS  
+ 118: echo "usepeerdns" >> $OPTIONS  
+ 119: echo "lcp-echo-interval 0" >> $OPTIONS
+ 120: echo "mtu $MSS" >> $OPTIONS
+ 121: echo "wantype $WAN_DHCP" >> $OPTIONS
+ 122: echo "name $L2TP_USER_NAME" >> $OPTIONS
+ 123: echo "noauth" >>$OPTIONS
+ 124: echo "nodeflate" >>$OPTIONS
+ 125: echo "nobsdcomp" >>$OPTIONS
+ 126: echo "nodetach" >>$OPTIONS
+ 127: echo "default-asyncmap" >>$OPTIONS
+ 128: echo "nopcomp" >>$OPTIONS
+ 129: echo "noaccomp" >>$OPTIONS
+ 130: echo "noccp" >>$OPTIONS
+ 131: echo "novj" >>$OPTIONS
+ 132: echo "nobsdcomp" >> $OPTIONS  
+ 141: echo "name = $L2TP_USER_NAME" >> $L2TPCONF
+ 142: echo "pppoptfile = /etc/ppp/options" >> $L2TPCONF
+ 144: l2tpd 
+ 216:   echo "connect /etc/ppp/true" >> $OPTIONS
+ 217:   echo "demand" >> $OPTIONS
+ 218:   echo "idle $L2TP_IDLE_TIME" >> $OPTIONS  
+ 236: 	echo "mconnect " >> $OPTIONS
+ 240: 	killall l2tpd 2> /dev/null
+ 255:     	killall -9 pppd 2> /dev/null
+  lines 106-135 (options generation):
+ 106: #generate options file even the user name is null
+ 107: #if [ -n "$L2TP_USER_NAME" ] ; then
+ 108:   echo "user \"$L2TP_USER_NAME\"" > $OPTIONS
+ 109:   echo "#################################################" > $PAPFILE  
+ 110:   echo "\"$L2TP_USER_NAME\"	*	\"$L2TP_PASSWORD\"" >> $PAPFILE
+ 111:   echo "#################################################" > $CHAPFILE
+ 112:   echo "\"$L2TP_USER_NAME\"	*	\"$L2TP_PASSWORD\"" >> $CHAPFILE
+ 113: #fi
+ 114: 
+ 115: echo "lock" >> $OPTIONS  
+ 116: echo "noauth" >> $OPTIONS  
+ 117: echo "defaultroute" >> $OPTIONS  
+ 118: echo "usepeerdns" >> $OPTIONS  
+ 119: echo "lcp-echo-interval 0" >> $OPTIONS
+ 120: echo "mtu $MSS" >> $OPTIONS
+ 121: echo "wantype $WAN_DHCP" >> $OPTIONS
+ 122: echo "name $L2TP_USER_NAME" >> $OPTIONS
+ 123: echo "noauth" >>$OPTIONS
+ 124: echo "nodeflate" >>$OPTIONS
+ 125: echo "nobsdcomp" >>$OPTIONS
+ 126: echo "nodetach" >>$OPTIONS
+ 127: echo "default-asyncmap" >>$OPTIONS
+ 128: echo "nopcomp" >>$OPTIONS
+ 129: echo "noaccomp" >>$OPTIONS
+ 130: echo "noccp" >>$OPTIONS
+ 131: echo "novj" >>$OPTIONS
+ 132: echo "nobsdcomp" >> $OPTIONS  
+ 133: 
+ 134: 
+ 135: echo "[global]" > $L2TPCONF
+
+/bin/l2tp_ru.sh (MIB 449 L2TP_RU_USER_NAME -> /etc/ppp/options):
+   5: L2TPCONF=/etc/ppp/l2tpd.conf
+   6: OPTIONS=/etc/ppp/options
+  20: eval `flash get L2TP_RU_USER_NAME`
+ 101: 		killall -9 pppd 2> /dev/null
+ 109: #if [ -n "$L2TP_RU_USER_NAME" ] ; then
+ 110:   echo "user \"$L2TP_RU_USER_NAME\"" > $OPTIONS
+ 112:   echo "\"$L2TP_RU_USER_NAME\"	*	\"$L2TP_RU_PASSWORD\"" >> $PAPFILE
+ 114:   echo "\"$L2TP_RU_USER_NAME\"	*	\"$L2TP_RU_PASSWORD\"" >> $CHAPFILE
+ 117: echo "lock" >> $OPTIONS  
+ 118: echo "noauth" >> $OPTIONS  
+ 119: echo "defaultroute" >> $OPTIONS  
+ 120: echo "usepeerdns" >> $OPTIONS  
+ 121: echo "lcp-echo-interval 0" >> $OPTIONS
+ 122: echo "mtu $MSS" >> $OPTIONS
+ 123: echo "wantype $WAN_DHCP" >> $OPTIONS
+ 124: echo "name $L2TP_RU_USER_NAME" >> $OPTIONS
+ 125: echo "noauth" >>$OPTIONS
+ 126: echo "nodeflate" >>$OPTIONS
+ 127: echo "nobsdcomp" >>$OPTIONS
+ 128: echo "nodetach" >>$OPTIONS
+ 129: echo "default-asyncmap" >>$OPTIONS
+ 130: echo "nopcomp" >>$OPTIONS
+ 131: echo "noaccomp" >>$OPTIONS
+ 132: echo "noccp" >>$OPTIONS
+ 133: echo "novj" >>$OPTIONS
+ 134: echo "nobsdcomp" >> $OPTIONS  
+ 143: echo "name = $L2TP_RU_USER_NAME" >> $L2TPCONF
+ 144: echo "pppoptfile = /etc/ppp/options" >> $L2TPCONF
+ 146: l2tpd 
+ 223:   echo "connect /etc/ppp/true" >> $OPTIONS
+ 224:   echo "demand" >> $OPTIONS
+ 225:   echo "idle $L2TP_RU_IDLE_TIME" >> $OPTIONS  
+ 241: 	echo "mconnect " >> $OPTIONS
+ 245: 	killall l2tpd 2> /dev/null
+ 260:     	killall -9 pppd 2> /dev/null
+  lines 108-137 (options generation):
+ 108: #generate options file even the user name is null
+ 109: #if [ -n "$L2TP_RU_USER_NAME" ] ; then
+ 110:   echo "user \"$L2TP_RU_USER_NAME\"" > $OPTIONS
+ 111:   echo "#################################################" > $PAPFILE  
+ 112:   echo "\"$L2TP_RU_USER_NAME\"	*	\"$L2TP_RU_PASSWORD\"" >> $PAPFILE
+ 113:   echo "#################################################" > $CHAPFILE
+ 114:   echo "\"$L2TP_RU_USER_NAME\"	*	\"$L2TP_RU_PASSWORD\"" >> $CHAPFILE
+ 115: #fi
+ 116: 
+ 117: echo "lock" >> $OPTIONS  
+ 118: echo "noauth" >> $OPTIONS  
+ 119: echo "defaultroute" >> $OPTIONS  
+ 120: echo "usepeerdns" >> $OPTIONS  
+ 121: echo "lcp-echo-interval 0" >> $OPTIONS
+ 122: echo "mtu $MSS" >> $OPTIONS
+ 123: echo "wantype $WAN_DHCP" >> $OPTIONS
+ 124: echo "name $L2TP_RU_USER_NAME" >> $OPTIONS
+ 125: echo "noauth" >>$OPTIONS
+ 126: echo "nodeflate" >>$OPTIONS
+ 127: echo "nobsdcomp" >>$OPTIONS
+ 128: echo "nodetach" >>$OPTIONS
+ 129: echo "default-asyncmap" >>$OPTIONS
+ 130: echo "nopcomp" >>$OPTIONS
+ 131: echo "noaccomp" >>$OPTIONS
+ 132: echo "noccp" >>$OPTIONS
+ 133: echo "novj" >>$OPTIONS
+ 134: echo "nobsdcomp" >> $OPTIONS  
+ 135: 
+ 136: 
+ 137: echo "[global]" > $L2TPCONF
