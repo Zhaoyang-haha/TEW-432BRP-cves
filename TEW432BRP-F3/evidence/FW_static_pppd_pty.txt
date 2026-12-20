@@ -1,0 +1,17 @@
+TRENDnet TEW-432BRP FW3.10B20 - /bin/pppd "pty" option evidence
+===============================================================
+Firmware: /bin/pppd, ELF 32-bit MSB MIPS, stripped (statically-present strings examined)
+
+1) pty option table entry in .rodata:
+   file offset 0x0x3d434: b'lient\x00\x00\x00\x00pty\x00Script to run on pseudo-tty master side\x00notty\x00\x00\x00Input/output is not a tty\x00\x00'
+   (option name "pty", description continues "Script to run on pseudo-tty master ...")
+
+2) /bin/sh exec used by the pty / connect handling:
+   file offset 0x0x37c58: b's: %m\x00\x00\x00setuid failed\x00\x00\x00/bin/sh\x00sh\x00\x00-c\x00\x00could not exec /bin/sh: %m\x00\x00/etc/ppp/connect-errors\x00Failed to cr'
+   "-c" at file offset 0x0x37c63
+
+3) symbol ptycommand (string in .text symbol table area) at file offset 0x472a.
+
+Together with FW_static_scripts.txt this confirms: pppoe.sh writes
+  plugin /etc/ppp/plugins/libplugin.a rp_pppoe_service "<PPP_SERVICE_NAME>" $WAN
+into /etc/ppp/options, and pppd parses an injected `pty "<cmd>"` token and executes <cmd> via /bin/sh -c.
