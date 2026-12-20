@@ -1,0 +1,403 @@
+TRENDnet TEW-432BRP D1.2R firmware FW3.10B20 - static evidence for TEW432BRP-F5
+===============================================================================
+Firmware image: TEW432BRP_D1.2R_FW3.10B20.bin
+SHA-256: 95d874ce56e2c4257f9006670237618f5036973ba27c11ad0b6e06a152028a78
+Binary: /bin/hnapd (ELF 32-bit MSB MIPS, stripped, dynamic symbols present)
+Disassembly below is annotated: $gp = 0x100080f0; GOT slot references resolved to symbols/strings.
+Global state pointer: obj.priv @ 0x100006a0 (GOT slot 0x10000164).
+
+0. Summary of addresses
+-----------------------
+ 0x404038  init function: allocates four response buffers (priv[0], priv[4], priv[8], priv[0xc])
+ 0x4040ac  addiu a0, zero, 0x2000 ; malloc(8192) -> priv[0]   (first 8192-byte buffer)
+ 0x4040c0  addiu a0, zero, 0x2000 ; malloc(8192) -> priv[4]   (second 8192-byte buffer)
+ 0x4040e8  addiu a0, zero, 0x800  ; malloc(2048) -> priv[8]
+ 0x404100  addiu a0, zero, 0x800  ; malloc(2048) -> priv[0xc]
+ 0x40d77c  GetConnectedDevices handler (called from HNAP action table)
+ 0x40d914  strcat(priv[4], "<ConnectedClients>")
+ 0x40d970  strcat(priv[4], "<ConnectedClient>")
+ 0x40db40  strcat(priv[4], "</ConnectedClient>")
+ 0x40db9c  strcat(priv[4], "</ConnectedClients>")
+ 0x403e04  field formatter: sprintf(priv[8], "<%s>%s</%s>", tag, value, tag); strcat(priv[4], priv[8])
+ 0x403eb8  alternative field formatter: "<%s></%s>" / "<%s>%d</%s>"; strcat(priv[4], priv[8])
+ 0x4032a4  connected-device list builder: getWlStaInfo() + /var/lib/misc/udhcpd.leases
+ 0x404900  HNAP action table init; registers "http://purenetworks.com/HNAP1/GetConnectedDevices" at 0x405380
+ 0x4103e8  "http://purenetworks.com/HNAP1/GetConnectedDevices"
+ 0x410e34  "GetConnectedDevices"
+ 0x410e48  "<ConnectedClients>"   0x410e5c "<ConnectedClient>"
+ 0x410e9c  "</ConnectedClient>"   0x410eb0 "</ConnectedClients>"
+ 0x410c94  "<%sResult>OK</%sResult>"
+
+1. Buffer allocation (0x404038, excerpt 0x4040a4..0x404110)
+-----------------------------------------------------------
+
+0x004040a4  bltz     $v0, 0x404244                              
+0x004040a8  lw       $gp, 0x18($sp)                             
+0x004040ac  addiu    $a0, $zero, 0x2000                         
+0x004040b0  lw       $t9, -0x7eb8($gp)                          ; malloc
+0x004040b4  jalr     $t9                                        
+0x004040b8  nop                                                 
+0x004040bc  lw       $gp, 0x18($sp)                             
+0x004040c0  addiu    $a0, $zero, 0x2000                         
+0x004040c4  lw       $s0, -0x7f8c($gp)                          ; priv
+0x004040c8  lw       $at, -0x7f8c($gp)                          ; priv
+0x004040cc  nop                                                 
+0x004040d0  sw       $v0, ($at)                                 
+0x004040d4  lw       $t9, -0x7eb8($gp)                          ; malloc
+0x004040d8  jalr     $t9                                        
+0x004040dc  nop                                                 
+0x004040e0  lw       $gp, 0x18($sp)                             
+0x004040e4  sw       $v0, 4($s0)                                
+0x004040e8  addiu    $a0, $zero, 0x800                          
+0x004040ec  lw       $t9, -0x7eb8($gp)                          ; malloc
+0x004040f0  jalr     $t9                                        
+0x004040f4  nop                                                 
+0x004040f8  lw       $gp, 0x18($sp)                             
+0x004040fc  sw       $v0, 8($s0)                                
+0x00404100  addiu    $a0, $zero, 0x800                          
+0x00404104  lw       $t9, -0x7eb8($gp)                          ; malloc
+0x00404108  jalr     $t9                                        
+0x0040410c  nop                                                 
+0x00404110  lw       $gp, 0x18($sp)                             
+
+
+2. GetConnectedDevices handler entry (0x40d77c, excerpt 0x40d7b0..0x40d7f8)
+----------------------------------------------------------------------------
+Copies the action-name string "GetConnectedDevices" into priv+0x10 and calls
+helper 0x404038 to make sure the buffers exist.
+
+0x0040d7b0  lw       $t9, -0x7fe4($gp)                          ; base 0x400000
+0x0040d7b4  nop                                                 
+0x0040d7b8  addiu    $t9, $t9, 0x4038                           ; 0x404038 "<\x1c\x0fÀ'\x9c@¸\x03\x99à!'½ÿÐ¯¼"
+0x0040d7bc  jalr     $t9                                        
+0x0040d7c0  nop                                                 
+0x0040d7c4  lw       $gp, 0x10($sp)                             
+0x0040d7c8  bltz     $v0, 0x40d88c                              
+0x0040d7cc  move     $s2, $zero                                 
+0x0040d7d0  lw       $v0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d7d4  nop                                                 
+0x0040d7d8  addiu    $v0, $v0, 0xe34                            ; 0x410e34 'GetConnectedDevices'
+0x0040d7dc  lw       $v0, ($v0)                                 
+0x0040d7e0  lw       $v1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d7e4  nop                                                 
+0x0040d7e8  addiu    $v1, $v1, 0xe34                            ; 0x410e34 'GetConnectedDevices'
+0x0040d7ec  lw       $v1, 4($v1)                                
+0x0040d7f0  lw       $a2, -0x7f8c($gp)                          ; priv
+0x0040d7f4  nop                                                 
+0x0040d7f8  addiu    $a2, $a2, 0x10                             ; 0x40fe90 't parse request.'
+
+
+3. Response build: sprintf into priv[0], strcpy into priv[4], strcat tags (0x40d8a8..0x40d920)
+---------------------------------------------------------------------------------------------
+
+0x0040d8a8  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040d8ac  nop                                                 
+0x0040d8b0  lw       $a0, ($a0)                                 
+0x0040d8b4  move     $a3, $a2                                   
+0x0040d8b8  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d8bc  nop                                                 
+0x0040d8c0  addiu    $a1, $a1, 0xc94                            ; 0x410c94 '<%sResult>OK</%sResult>'
+0x0040d8c4  lw       $t9, -0x7f88($gp)                          ; sprintf
+0x0040d8c8  jalr     $t9                                        
+0x0040d8cc  nop                                                 
+0x0040d8d0  lw       $gp, 0x10($sp)                             
+0x0040d8d4  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040d8d8  nop                                                 
+0x0040d8dc  lw       $a0, 4($a0)                                
+0x0040d8e0  lw       $a1, -0x7f8c($gp)                          ; priv
+0x0040d8e4  nop                                                 
+0x0040d8e8  lw       $a1, ($a1)                                 
+0x0040d8ec  lw       $t9, -0x7e7c($gp)                          ; strcpy
+0x0040d8f0  jalr     $t9                                        
+0x0040d8f4  nop                                                 
+0x0040d8f8  lw       $gp, 0x10($sp)                             
+0x0040d8fc  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040d900  nop                                                 
+0x0040d904  lw       $a0, 4($a0)                                
+0x0040d908  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d90c  nop                                                 
+0x0040d910  addiu    $a1, $a1, 0xe48                            ; 0x410e48 '<ConnectedClients>'
+0x0040d914  lw       $t9, -0x7f10($gp)                          ; strcat
+0x0040d918  jalr     $t9                                        
+0x0040d91c  nop                                                 
+0x0040d920  lw       $gp, 0x10($sp)                             
+
+
+4. Per-device loop: strcat("<ConnectedClient>"), field formatter calls, strcat("</ConnectedClient>")
+------------------------------------------------------------------------------------------------
+(0x40d958..0x40d9dc and closing part 0x40db28..0x40dbb0)
+
+0x0040d958  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040d95c  nop                                                 
+0x0040d960  lw       $a0, 4($a0)                                
+0x0040d964  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d968  nop                                                 
+0x0040d96c  addiu    $a1, $a1, 0xe5c                            ; 0x410e5c '<ConnectedClient>'
+0x0040d970  lw       $t9, -0x7f10($gp)                          ; strcat
+0x0040d974  jalr     $t9                                        
+0x0040d978  nop                                                 
+0x0040d97c  lw       $gp, 0x10($sp)                             
+0x0040d980  lw       $a2, -0x7f8c($gp)                          ; priv
+0x0040d984  nop                                                 
+0x0040d988  lw       $a2, 8($a2)                                
+0x0040d98c  lw       $a3, -0x7f8c($gp)                          ; priv
+0x0040d990  nop                                                 
+0x0040d994  lw       $a3, 4($a3)                                
+0x0040d998  move     $a1, $s1                                   
+0x0040d99c  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040d9a0  nop                                                 
+0x0040d9a4  addiu    $a0, $a0, 0xe70                            ; 0x410e70 'ConnectTime'
+0x0040d9a8  lw       $t9, -0x7fe4($gp)                          ; base 0x400000
+0x0040d9ac  nop                                                 
+0x0040d9b0  addiu    $t9, $t9, 0x3e04                           ; 0x403e04 "<\x1c\x0fÀ'\x9cBì\x03\x99à!'½ÿÐ¯¼"
+0x0040d9b4  jalr     $t9                                        
+0x0040d9b8  nop                                                 
+0x0040d9bc  lw       $gp, 0x10($sp)                             
+0x0040d9c0  lw       $a2, -0x7f8c($gp)                          ; priv
+0x0040d9c4  nop                                                 
+0x0040d9c8  lw       $a2, 8($a2)                                
+0x0040d9cc  lw       $a3, -0x7f8c($gp)                          ; priv
+0x0040d9d0  nop                                                 
+0x0040d9d4  lw       $a3, 4($a3)                                
+0x0040d9d8  addiu    $a1, $s1, 0x40                             ; 0x4108e0 'WanSettingsResult>REBOOT</SetWanSettingsResult>'
+0x0040d9dc  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+
+0x0040db28  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040db2c  nop                                                 
+0x0040db30  lw       $a0, 4($a0)                                
+0x0040db34  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040db38  nop                                                 
+0x0040db3c  addiu    $a1, $a1, 0xe9c                            ; 0x410e9c '</ConnectedClient>'
+0x0040db40  lw       $t9, -0x7f10($gp)                          ; strcat
+0x0040db44  jalr     $t9                                        
+0x0040db48  nop                                                 
+0x0040db4c  lw       $gp, 0x10($sp)                             
+0x0040db50  lw       $s0, 0xc4($s1)                             
+0x0040db54  beqz     $s0, 0x40db64                              
+0x0040db58  move     $a0, $s1                                   
+0x0040db5c  lw       $v0, 0xc8($s1)                             
+0x0040db60  sw       $v0, 0xc8($s0)                             
+0x0040db64  lw       $v0, 0xc8($s1)                             
+0x0040db68  move     $s1, $s0                                   
+0x0040db6c  sw       $s0, ($v0)                                 
+0x0040db70  lw       $t9, -0x7fd0($gp)                          ; free
+0x0040db74  jalr     $t9                                        
+0x0040db78  nop                                                 
+0x0040db7c  bnez     $s0, 0x40d958                              
+0x0040db80  lw       $gp, 0x10($sp)                             
+0x0040db84  lw       $a0, -0x7f8c($gp)                          ; priv
+0x0040db88  nop                                                 
+0x0040db8c  lw       $a0, 4($a0)                                
+0x0040db90  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040db94  nop                                                 
+0x0040db98  addiu    $a1, $a1, 0xeb0                            ; 0x410eb0 '</ConnectedClients>'
+0x0040db9c  lw       $t9, -0x7f10($gp)                          ; strcat
+0x0040dba0  jalr     $t9                                        
+0x0040dba4  nop                                                 
+0x0040dba8  b        0x40d868                                   
+0x0040dbac  lw       $gp, 0x10($sp)                             
+0x0040dbb0  lw       $a2, -0x7f8c($gp)                          ; priv
+
+
+5. Field formatter 0x403e04 (sprintf into the 2048-byte priv[8], then strcat into the 8192-byte priv[4])
+--------------------------------------------------------------------------------------------------------
+(template "<%s>%s</%s>" at 0x40fdc4; template "<%s></%s>" at 0x40fdd0 and "<%s>%d</%s>" at 0x40fddc used by 0x403eb8)
+
+0x00403e04  lui      $gp, 0xfc0                                 
+0x00403e08  addiu    $gp, $gp, 0x42ec                           
+0x00403e0c  addu     $gp, $gp, $t9                              
+0x00403e10  addiu    $sp, $sp, -0x30                            
+0x00403e14  sw       $gp, 0x18($sp)                             
+0x00403e18  move     $v0, $a1                                   
+0x00403e1c  sw       $s0, 0x20($sp)                             
+0x00403e20  move     $s0, $a2                                   
+0x00403e24  sw       $s1, 0x24($sp)                             
+0x00403e28  move     $v1, $a0                                   
+0x00403e2c  move     $a2, $a0                                   
+0x00403e30  move     $s1, $a3                                   
+0x00403e34  sw       $ra, 0x2c($sp)                             
+0x00403e38  sw       $gp, 0x28($sp)                             
+0x00403e3c  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403e40  nop                                                 
+0x00403e44  addiu    $a1, $a1, -0x23c                           ; 0x40fdc4 '<%s>%s</%s>'
+0x00403e48  move     $a0, $s0                                   
+0x00403e4c  beqz     $v0, 0x403e94                              
+0x00403e50  move     $a3, $v0                                   
+0x00403e54  sw       $v1, 0x10($sp)                             
+0x00403e58  lw       $t9, -0x7f88($gp)                          ; sprintf
+0x00403e5c  jalr     $t9                                        
+0x00403e60  nop                                                 
+0x00403e64  lw       $gp, 0x18($sp)                             
+0x00403e68  move     $a0, $s1                                   
+0x00403e6c  move     $a1, $s0                                   
+0x00403e70  lw       $t9, -0x7f10($gp)                          ; strcat
+0x00403e74  jalr     $t9                                        
+0x00403e78  nop                                                 
+0x00403e7c  lw       $gp, 0x18($sp)                             
+0x00403e80  lw       $ra, 0x2c($sp)                             
+0x00403e84  lw       $s1, 0x24($sp)                             
+0x00403e88  lw       $s0, 0x20($sp)                             
+0x00403e8c  jr       $ra                                        
+0x00403e90  addiu    $sp, $sp, 0x30                             
+
+
+6. Connected-device list builder 0x4032a4: wireless station table + DHCP lease file
+------------------------------------------------------------------------------------
+Strings referenced:
+  0x40fce0 "wlan0"                    (getWlStaInfo call at 0x403328)
+  0x40fd08 "/var/lib/misc/udhcpd.leases" (fopen at 0x4033f8 / 0x403428, fread 0x403450)
+  0x40fd28 "%02x:%02x:%02x:%02x:%02x:%02x"
+  0x40fd24 "LAN" / 0x40fd48 "WLAN 802.11g"
+Excerpt (0x4032f0..0x4034a0):
+
+0x004032f0  lw       $t9, -0x7f04($gp)                          ; calloc
+0x004032f4  jalr     $t9                                        
+0x004032f8  nop                                                 
+0x004032fc  lw       $gp, 0x28($sp)                             
+0x00403300  move     $s4, $v0                                   
+0x00403304  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403308  nop                                                 
+0x0040330c  addiu    $a0, $a0, -0x338                           ; 0x40fcc8 'Allocate buffer failed!'
+0x00403310  beqz     $v0, 0x403734                              
+0x00403314  nop                                                 
+0x00403318  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040331c  nop                                                 
+0x00403320  addiu    $a0, $a0, -0x320                           ; 0x40fce0 'wlan0'
+0x00403324  move     $a1, $v0                                   
+0x00403328  lw       $t9, -0x7ee4($gp)                          ; getWlStaInfo
+0x0040332c  jalr     $t9                                        
+0x00403330  nop                                                 
+0x00403334  bltz     $v0, 0x403714                              
+0x00403338  lw       $gp, 0x28($sp)                             
+0x0040333c  addiu    $s0, $sp, 0x98                             
+0x00403340  move     $a0, $s0                                   
+0x00403344  lw       $v0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403348  nop                                                 
+0x0040334c  addiu    $v0, $v0, -0x318                           ; 0x40fce8 'udhcpd'
+0x00403350  addiu    $a1, $zero, 0x64                           
+0x00403354  lw       $a2, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403358  nop                                                 
+0x0040335c  addiu    $a2, $a2, -0x310                           ; 0x40fcf0 '%s/%s.pid'
+0x00403360  lw       $a3, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403364  nop                                                 
+0x00403368  addiu    $a3, $a3, -0x304                           ; 0x40fcfc '/var/run'
+0x0040336c  sw       $v0, 0x10($sp)                             
+0x00403370  lw       $t9, -0x7e90($gp)                          ; snprintf
+0x00403374  jalr     $t9                                        
+0x00403378  nop                                                 
+0x0040337c  lw       $gp, 0x28($sp)                             
+0x00403380  move     $a0, $s0                                   
+0x00403384  lw       $t9, -0x7fe4($gp)                          ; base 0x400000
+0x00403388  nop                                                 
+0x0040338c  addiu    $t9, $t9, 0x18c0                           ; 0x4018c0 "<\x1c\x0fÀ'\x9ch0\x03\x99à!'½þà¯¼"
+0x00403390  jalr     $t9                                        
+0x00403394  nop                                                 
+0x00403398  blez     $v0, 0x4033b8                              
+0x0040339c  lw       $gp, 0x28($sp)                             
+0x004033a0  move     $a0, $v0                                   
+0x004033a4  addiu    $a1, $zero, 0x10                           
+0x004033a8  lw       $t9, -0x7f0c($gp)                          ; kill
+0x004033ac  jalr     $t9                                        
+0x004033b0  nop                                                 
+0x004033b4  lw       $gp, 0x28($sp)                             
+0x004033b8  addiu    $a0, $zero, 0x3e8                          
+0x004033bc  lw       $t9, -0x7e9c($gp)                          ; usleep
+0x004033c0  jalr     $t9                                        
+0x004033c4  nop                                                 
+0x004033c8  lw       $gp, 0x28($sp)                             
+0x004033cc  addiu    $a1, $sp, 0x128                            
+0x004033d0  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x004033d4  nop                                                 
+0x004033d8  addiu    $a0, $a0, -0x2f8                           ; 0x40fd08 '/var/lib/misc/udhcpd.leases'
+0x004033dc  lw       $t9, -0x7f94($gp)                          ; stat
+0x004033e0  jalr     $t9                                        
+0x004033e4  nop                                                 
+0x004033e8  bltz     $v0, 0x40370c                              
+0x004033ec  lw       $gp, 0x28($sp)                             
+0x004033f0  lw       $a1, 0x158($sp)                            
+0x004033f4  addiu    $a0, $zero, 1                              
+0x004033f8  lw       $t9, -0x7f04($gp)                          ; calloc
+0x004033fc  jalr     $t9                                        
+0x00403400  nop                                                 
+0x00403404  lw       $gp, 0x28($sp)                             
+0x00403408  beqz     $v0, 0x40370c                              
+0x0040340c  move     $s5, $v0                                   
+0x00403410  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403414  nop                                                 
+0x00403418  addiu    $a0, $a0, -0x2f8                           ; 0x40fd08 '/var/lib/misc/udhcpd.leases'
+0x0040341c  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00403420  nop                                                 
+0x00403424  addiu    $a1, $a1, -0x600                           ; 0x40fa00 'r'
+0x00403428  lw       $t9, -0x7f5c($gp)                          ; fopen
+0x0040342c  jalr     $t9                                        
+0x00403430  nop                                                 
+0x00403434  lw       $gp, 0x28($sp)                             
+0x00403438  beqz     $v0, 0x4036dc                              
+0x0040343c  move     $s0, $v0                                   
+0x00403440  lw       $a2, 0x158($sp)                            
+0x00403444  addiu    $a1, $zero, 1                              
+0x00403448  move     $a3, $v0                                   
+0x0040344c  move     $a0, $s5                                   
+0x00403450  lw       $t9, -0x7f54($gp)                          ; fread
+0x00403454  jalr     $t9                                        
+0x00403458  nop                                                 
+0x0040345c  lw       $gp, 0x28($sp)                             
+0x00403460  move     $a0, $s0                                   
+0x00403464  lw       $t9, -0x7f6c($gp)                          ; fclose
+0x00403468  jalr     $t9                                        
+0x0040346c  nop                                                 
+0x00403470  lw       $gp, 0x28($sp)                             
+0x00403474  addiu    $fp, $sp, 0x158                            
+0x00403478  sw       $s5, 0x1f8($sp)                            
+0x0040347c  addiu    $s3, $sp, 0x100                            
+0x00403480  addiu    $s7, $sp, 0x58                             
+0x00403484  addiu    $s6, $sp, 0x1b8                            
+0x00403488  addiu    $a0, $sp, 0x1f8                            
+0x0040348c  move     $a1, $fp                                   
+0x00403490  addiu    $a2, $sp, 0x30                             
+0x00403494  move     $a3, $s3                                   
+0x00403498  sb       $zero, 0x58($sp)                           
+0x0040349c  sw       $s7, 0x10($sp)                             
+0x004034a0  sw       $s6, 0x14($sp)                             
+
+
+7. HNAP action registration (0x404900) - the URL is registered at 0x405380
+---------------------------------------------------------------------------
+
+0x00405360  lw       $a2, -0x7f8c($gp)                          ; priv
+0x00405364  nop                                                 
+0x00405368  lw       $a2, 0xc($a2)                              
+0x0040536c  lw       $a0, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x00405370  nop                                                 
+0x00405374  addiu    $a0, $a0, 0x8c                             ; 0x41008c 'string'
+0x00405378  lw       $a1, -0x7fe0($gp)                          ; base 0x410000 'hWiFi</Type>'
+0x0040537c  nop                                                 
+0x00405380  addiu    $a1, $a1, 0x3e8                            ; 0x4103e8 'http://purenetworks.com/HNAP1/GetConnectedDevices'
+0x00405384  lw       $t9, -0x7fe4($gp)                          ; base 0x400000
+0x00405388  nop                                                 
+0x0040538c  addiu    $t9, $t9, 0x3f44                           ; 0x403f44 "<\x1c\x0fÀ'\x9cA¬\x03\x99à!'½þÈ¯¼"
+0x00405390  jalr     $t9                                        
+0x00405394  nop                                                 
+0x00405398  lw       $gp, 0x10($sp)                             
+0x0040539c  lw       $a2, -0x7f8c($gp)                          ; priv
+0x004053a0  nop                                                 
+
+
+8. No bounds checking
+---------------------
+Within 0x40d77c the accumulated length of priv[4] is never compared against 0x2000:
+the handler only performs the strcat/strcpy/sprintf calls shown above and passes
+priv[4] and priv[8] to the field formatters (0x403e04) and to the HNAP response
+function (0x4042a4, error path) - there is no strlen check or strncat anywhere in
+the response path. Each device entry appends:
+  "<ConnectedClient>"
+  "<ConnectTime>...</ConnectTime>"
+  "<MacAddress>...</MacAddress>"
+  "<DeviceName>...</DeviceName>"
+  "<PortName>...</PortName>"
+  "<Wireless>true|false</Wireless>"
+  "<Active>true|false</Active>"
+  "</ConnectedClient>"
+and the list is bounded only by the number/length of DHCP leases and wireless
+station entries returned by 0x4032a4, which an attacker on the LAN/WLAN side can
+influence (DHCP host names, wireless station table).
